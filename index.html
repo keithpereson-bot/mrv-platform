@@ -4223,6 +4223,21 @@ body .rq-misc-desc label { color:#0F172A; }
 .rq-blocked-body { padding:16px 18px; }
 .rq-blocked-f { padding:0 18px 16px; text-align:right; }
 .rq-blocked-f .btn { min-width:110px; min-height:42px; }
+
+/* Project search in the request form */
+body .rq-proj-search { position:relative; margin-bottom:10px; }
+body .rq-proj-search svg { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:#64748B; pointer-events:none; }
+body .rq-modal .rq-proj-search input { width:100%; padding-left:42px !important; background:#F8FAFC; height:46px; min-height:46px; font-size:15px !important; border:1px solid #CBD5E1; border-radius:10px; box-sizing:border-box; -webkit-appearance:none; appearance:none; }
+@media (max-width:768px) { body .rq-modal .rq-proj-search input { height:50px; min-height:50px; font-size:16px !important; } }
+body .rq-modal .rq-proj-search input:focus { background:#fff; }
+body .rq-proj-results:not(:empty) { display:flex; flex-direction:column; gap:6px; margin:0 0 12px; max-height:min(46vh,380px); overflow:auto; padding:2px; }
+body .rq-proj-hit { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; text-align:left; padding:12px 14px; min-height:48px; border:1px solid #DBE3EF; border-radius:10px; background:#fff; color:#0F172A; font-size:15px; font-weight:500; cursor:pointer; font-family:inherit; }
+body .rq-proj-hit:hover, body .rq-proj-hit:focus-visible { border-color:#1E4DB7; background:#EFF4FF; outline:none; }
+body .rq-proj-hit.is-on { border-color:#1E4DB7; background:#EFF4FF; }
+body .rq-proj-hit mark { background:#FDE68A; color:inherit; padding:0 1px; border-radius:3px; }
+body .rq-proj-tick { color:#1E4DB7; font-weight:700; }
+body .rq-proj-more { font-size:12.5px; color:#64748B; padding:2px 4px; }
+@media (max-width:768px) { body .rq-proj-hit { font-size:16px; min-height:52px; } }
 </style>
 </head>
 <body>
@@ -9389,6 +9404,61 @@ function _getReqForm(id) {
 }
 function _isBlankForm(f) { return !f || !f.project; }
 
+// ── Project search (request form) ────────────────────────
+function _projAll(f) {
+  var list = getProjects();
+  if (f && f.project && list.indexOf(f.project) === -1) list = [f.project].concat(list);
+  return list;
+}
+/** Projects matching the search: every word must appear; names starting with the query come first. */
+function _projMatches(f) {
+  var all = _projAll(f);
+  var q = String((f && f.projQ) || '').trim().toLowerCase();
+  if (!q) return all;
+  var words = q.split(/\s+/);
+  return all.filter(function(p) {
+    var n = String(p).toLowerCase();
+    return words.every(function(w) { return n.indexOf(w) !== -1; });
+  }).sort(function(a, b) {
+    var sa = String(a).toLowerCase().indexOf(q) === 0 ? 0 : 1, sb = String(b).toLowerCase().indexOf(q) === 0 ? 0 : 1;
+    return sa - sb || String(a).localeCompare(String(b));
+  });
+}
+function _projMark(name, q) {
+  var out = _rqEsc(name);
+  String(q || '').trim().split(/\s+/).filter(Boolean).forEach(function(w) {
+    var re = new RegExp('(' + _rqEsc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig');
+    out = out.replace(re, '<mark>$1</mark>');
+  });
+  return out;
+}
+function _projResultsHtml(f) {
+  var q = String(f.projQ || '').trim();
+  if (!q) return '';
+  var hits = _projMatches(f);
+  if (!hits.length) return '<div class="rq-empty">No project matches “' + _rqEsc(q) + '”.</div>';
+  var more = hits.length > 12 ? '<div class="rq-proj-more">' + (hits.length - 12) + ' more — keep typing to narrow down</div>' : '';
+  return hits.slice(0, 12).map(function(p) {
+    return '<button type="button" class="rq-proj-hit' + (p === f.project ? ' is-on' : '') + '" data-act="pickProject" data-f="' + f.id + '" data-v="' + _rqEsc(p) + '">'
+      + '<span>' + _projMark(p, q) + '</span>' + (p === f.project ? '<span class="rq-proj-tick">✓</span>' : '') + '</button>';
+  }).join('') + more;
+}
+function _projOptionsHtml(f) {
+  var list = _projMatches(f);
+  if (f.project && list.indexOf(f.project) === -1) list = [f.project].concat(list);
+  var q = String(f.projQ || '').trim();
+  return '<option value="">' + (q ? '— ' + _projMatches(f).length + ' match' + (_projMatches(f).length === 1 ? '' : 'es') + ' —' : '— Select project —') + '</option>'
+    + list.map(function(p){ return '<option value="' + _rqEsc(p) + '"' + (p === f.project ? ' selected' : '') + '>' + _rqEsc(p) + '</option>'; }).join('');
+}
+function _rqSetProject(f, v) {
+  f.project = v;
+  f.type = f.project ? ((getTypes(f.project) || [])[0] || '') : '';
+  f.category = '';
+  _rqResetLine(f);
+  var cats = (f.project && f.type) ? getCategories(f.project, f.type).filter(isCategoryVisibleForUser) : [];
+  if (cats.length === 1) f.category = cats[0];
+}
+
 /** Budget-line options for a form; Transport + Airtime pairs are merged into one option. */
 function getReqLineOptions(project, type, cat) {
   if (!project || !type || !cat) return [];
@@ -9551,7 +9621,7 @@ function saveRequestFormDraft() {
   try {
     var forms = _reqForms.filter(function(f){ return !_isBlankForm(f); }).map(function(f) {
       var c = {};
-      Object.keys(f).forEach(function(k){ if (k !== 'clientQ' && k !== 'collapsed') c[k] = f[k]; });
+      Object.keys(f).forEach(function(k){ if (k !== 'clientQ' && k !== 'projQ' && k !== 'collapsed') c[k] = f[k]; });
       return c;
     });
     if (!forms.length) { localStorage.removeItem(reqDraftKey()); return; }
@@ -9720,9 +9790,12 @@ function _reqCardHtml(f, idx, v) {
   var projects = getProjects();
   if (f.project && projects.indexOf(f.project) === -1) projects = [f.project].concat(projects);
   h += '<div class="rq-step"><div class="rq-step-label"><span>1</span>Project</div>'
-    + '<div class="rq-grid2"><select data-f="' + f.id + '" data-k="project">'
-    + '<option value="">— Select project —</option>'
-    + projects.map(function(p){ return '<option value="' + _rqEsc(p) + '"' + (p === f.project ? ' selected' : '') + '>' + _rqEsc(p) + '</option>'; }).join('')
+    + (projects.length > 1 ? '<div class="rq-proj-search">'
+        + '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'
+        + '<input type="search" data-f="' + f.id + '" data-k="projQ" value="' + _rqEsc(f.projQ || '') + '" placeholder="Search ' + projects.length + ' projects…" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search projects">'
+        + '</div><div class="rq-proj-results" id="rqpr-' + f.id + '">' + _projResultsHtml(f) + '</div>' : '')
+    + '<div class="rq-grid2"><select data-f="' + f.id + '" data-k="project" id="rqps-' + f.id + '">'
+    + _projOptionsHtml(f)
     + '</select>'
     + (f.project ? '<div class="rq-meta">Type: <strong>' + _rqEsc(f.type || '—') + '</strong> <span class="rq-muted">(auto)</span></div>' : '<div></div>')
     + '</div></div>';
@@ -10040,6 +10113,13 @@ document.addEventListener('input', function(e) {
   } else if (k === 'clientSN') {
     f.clientSN = el.value.trim();
     _updateSnUi(f);
+  } else if (k === 'projQ') {
+    f.projQ = el.value;
+    var pr = document.getElementById('rqpr-' + f.id);
+    if (pr) pr.innerHTML = _projResultsHtml(f);
+    var ps = document.getElementById('rqps-' + f.id);
+    if (ps) ps.innerHTML = _projOptionsHtml(f);
+    return;
   } else if (k === 'clientQ') {
     f.clientQ = el.value;
     var cl = document.getElementById('rqcl-' + f.id);
@@ -10052,6 +10132,20 @@ document.addEventListener('input', function(e) {
   scheduleRequestFormDraftSave();
 });
 
+document.addEventListener('keydown', function(e) {
+  var el = e.target;
+  if (e.key !== 'Enter' || !el || el.getAttribute('data-k') !== 'projQ') return;
+  var f = _getReqForm(el.getAttribute('data-f'));
+  if (!f || !String(f.projQ || '').trim()) return;
+  e.preventDefault();
+  var hits = _projMatches(f);
+  if (!hits.length) return;
+  _rqSetProject(f, hits[0]);
+  f.projQ = '';
+  _renderReqForms();
+  scheduleRequestFormDraftSave();
+});
+
 document.addEventListener('change', function(e) {
   var el = e.target;
   if (!el || !el.closest || !el.closest('#reqFormsBox')) return;
@@ -10059,12 +10153,8 @@ document.addEventListener('change', function(e) {
   var f = fid ? _getReqForm(fid) : null;
   if (!f) return;
   if (k === 'project') {
-    f.project = el.value;
-    f.type = f.project ? ((getTypes(f.project) || [])[0] || '') : '';
-    f.category = '';
-    _rqResetLine(f);
-    var cats = (f.project && f.type) ? getCategories(f.project, f.type).filter(isCategoryVisibleForUser) : [];
-    if (cats.length === 1) f.category = cats[0];
+    _rqSetProject(f, el.value);
+    if (el.value) f.projQ = '';
     _renderReqForms();
     scheduleRequestFormDraftSave();
   } else if (k === 'incT' || k === 'incA') {
@@ -10107,6 +10197,9 @@ document.addEventListener('click', function(e) {
     var i = parseInt(el.getAttribute('data-i'), 10);
     f.transportRows.splice(i, 1);
     if (!f.transportRows.length) f.transportRows.push({ desc: '', qty: 1, unit: '' });
+  } else if (act === 'pickProject') {
+    _rqSetProject(f, v);
+    f.projQ = '';
   } else if (act === 'pickClient') {
     var c = getClientForProject(v, f.project);
     if (!c) { toast('That client is not valid for ' + f.project); return; }
