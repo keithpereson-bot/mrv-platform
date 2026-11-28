@@ -4212,6 +4212,17 @@
     body .rq-modal .rq-footer-right .btn { width: 100%; justify-content: center; min-height: 50px; font-size: 15px !important; }
     body .rq-modal #submitReqBtn { font-size: 16px !important; min-height: 52px; }
   }
+
+/* Form turned off by admin / misc description / server-refused notice */
+body .rq-form-off { margin-top:12px; padding:12px 14px; border-radius:10px; background:#FEF3F2; border:1px solid #FECDCA; color:#912018; font-size:14px; line-height:1.45; }
+body .rq-misc-desc textarea { min-height:84px; }
+body .rq-misc-desc label { color:#0F172A; }
+.rq-blocked-ov { position:fixed; inset:0; z-index:10050; background:rgba(15,23,42,.55); display:none; align-items:center; justify-content:center; padding:16px; }
+.rq-blocked-box { background:#fff; border-radius:14px; width:min(520px,100%); max-height:85vh; overflow:auto; box-shadow:0 20px 50px rgba(0,0,0,.3); font-size:14.5px; color:#0F172A; }
+.rq-blocked-h { padding:14px 18px; background:#B42318; color:#fff; font-weight:700; font-size:16px; border-radius:14px 14px 0 0; }
+.rq-blocked-body { padding:16px 18px; }
+.rq-blocked-f { padding:0 18px 16px; text-align:right; }
+.rq-blocked-f .btn { min-width:110px; min-height:42px; }
 </style>
 </head>
 <body>
@@ -8970,6 +8981,12 @@ function _catRule(cat) {
   var hit = Object.keys(all).find(function(x){ return _snKey(x) === k; });
   return hit ? all[hit] : null;
 }
+/** Miscellaneous forms / lines need a written description of the cost. */
+function isMiscCategory(cat, line) {
+  var t = _snKey(cat) + ' ' + (line ? _snKey(line.costSummary) + ' ' + _snKey(line.costItem) : '');
+  return /\bmisc/.test(t);
+}
+var MISC_DESC_MIN = 10;
 function isCategoryVisibleForUser(cat) {
   var rules = _catRule(cat);
   var allowed = (rules && rules.allowedRoles) || [];
@@ -9456,6 +9473,11 @@ function _validateReqForm(f, batch) {
   if (!f.project) { errs.push('Select a project'); return out; }
   if (!f.type) { errs.push('No budget type for this project'); return out; }
   if (!f.category) { errs.push('Select a form'); return out; }
+  if (!isCategoryVisibleForUser(f.category)) {
+    out.formOff = true;
+    errs.push('The "' + f.category + '" form has been turned off for your role by the admin — choose another form');
+    return out;
+  }
   var spec = _formSpec(f);
   out.spec = spec;
   if (!spec) { errs.push('Select a budget line'); return out; }
@@ -9472,6 +9494,13 @@ function _validateReqForm(f, batch) {
       else if (Math.abs(t - amt) > 0.5) errs.push('Transport breakdown must add up to ' + fmt(amt));
     }
   });
+
+  out.misc = isMiscCategory(f.category, spec.opt && (spec.opt.line || spec.opt.t));
+  if (out.misc) {
+    var md = String(f.desc || '').trim();
+    if (!md) errs.push('Describe what this miscellaneous cost is for');
+    else if (md.length < MISC_DESC_MIN) errs.push('Give a fuller description of the cost (at least ' + MISC_DESC_MIN + ' characters)');
+  }
 
   if (spec.needClient) {
     if (!f.clientSN) {
@@ -9709,11 +9738,13 @@ function _reqCardHtml(f, idx, v) {
             + (restricted ? ' title="Restricted in Form Settings — only admins and the ticked roles see this form"' : '') + '>'
             + _rqEsc(c) + (restricted ? ' <span class="rq-lockchip">🔒</span>' : '') + '</button>';
         }).join('') : '<span class="rq-muted">No forms available for your role on this project.</span>')
-      + '</div></div>';
+      + '</div>'
+      + (v.formOff ? '<div class="rq-form-off" role="alert"><strong>"' + _rqEsc(f.category) + '" is no longer available.</strong> The admin has just turned this form off for your role, so this request cannot be submitted. Pick another form above, or remove this request.</div>' : '')
+      + '</div>';
   }
 
   // Step 3 — Budget line
-  if (f.project && f.type && f.category) {
+  if (f.project && f.type && f.category && !v.formOff) {
     var hideBudget = _rqIsRequesterOrViewer();
     h += '<div class="rq-step"><div class="rq-step-label"><span>3</span>Budget line</div>';
     if (spec) {
@@ -9807,8 +9838,14 @@ function _reqCardHtml(f, idx, v) {
         + '<textarea rows="2" data-f="' + f.id + '" data-k="excessReason" placeholder="Explain why an additional request is needed...">' + _rqEsc(f.excessReason) + '</textarea></div>';
     }
 
-    h += '<div class="form-group" style="margin:0"><label>Notes <span class="rq-muted" style="font-weight:400">(optional)</span></label>'
-      + '<input type="text" data-f="' + f.id + '" data-k="desc" value="' + _rqEsc(f.desc) + '" placeholder="Additional context"></div>';
+    if (v.misc) {
+      h += '<div class="form-group rq-misc-desc" style="margin:0"><label>Description of the cost <span class="rq-req">*</span></label>'
+        + '<textarea rows="3" data-f="' + f.id + '" data-k="desc" placeholder="What exactly is this payment for? e.g. Printing 200 consent forms for VPA field team">' + _rqEsc(f.desc) + '</textarea>'
+        + '<div class="rq-muted rq-small">Required for Miscellaneous requests — approvers will see this.</div></div>';
+    } else {
+      h += '<div class="form-group" style="margin:0"><label>Notes <span class="rq-muted" style="font-weight:400">(optional)</span></label>'
+        + '<input type="text" data-f="' + f.id + '" data-k="desc" value="' + _rqEsc(f.desc) + '" placeholder="Additional context"></div>';
+    }
     h += '</div>';
   }
 
@@ -9818,7 +9855,7 @@ function _reqCardHtml(f, idx, v) {
 }
 
 function _errsHtml(f, v) {
-  if (_isBlankForm(f) || v.ok || !v.errs.length) return '';
+  if (_isBlankForm(f) || v.ok || !v.errs.length || v.formOff) return '';
   return '<strong>To submit:</strong> ' + v.errs.map(_rqEsc).join(' · ');
 }
 
@@ -10096,6 +10133,74 @@ document.addEventListener('click', function(e) {
   }
 });
 
+// ── Live form settings (no refresh needed) ───────────────
+var _cfgStampSeen = (function(){ try { return parseInt(localStorage.getItem('mrv_cfg_at') || '0', 10) || 0; } catch(e) { return 0; } })();
+var _cfgLivePulling = false;
+function checkLiveFormConfig_(stamp) {
+  stamp = parseInt(stamp, 10) || 0;
+  if (!stamp || stamp === _cfgStampSeen || _cfgLivePulling) return;
+  _cfgLivePulling = true;
+  pullReqFormConfig().then(function(changed) {
+    _cfgStampSeen = stamp;
+    try { localStorage.setItem('mrv_cfg_at', String(stamp)); } catch(e) {}
+    if (changed) applyLiveFormConfig_();
+  }).catch(function(){}).then(function(){ _cfgLivePulling = false; });
+}
+/** Re-apply the latest form rules to whatever is on screen right now. */
+function applyLiveFormConfig_() {
+  try { updateReqFormSettingsBtn(); } catch(e) {}
+  var modal = document.getElementById('requestModal');
+  if (!modal || !modal.classList.contains('open') || _reqSubmitting) return;
+  var vals = _validateAllReqForms();
+  var hit = _reqForms.filter(function(f, i){ return !_isBlankForm(f) && vals[i].formOff; });
+  var ae = document.activeElement;
+  var typing = ae && ae.closest && ae.closest('#reqFormsBox') && /INPUT|TEXTAREA/.test(ae.tagName);
+  if (typing && !hit.length) _refreshReqStatus();   // keep the cursor where it is
+  else _renderReqForms();
+  if (hit.length) toast('The admin just turned off the "' + hit[0].category + '" form for your role — choose another form', 'warn');
+  else toast('Request form settings were updated by the admin');
+}
+/** Requests the server refused (form turned off / missing description): remove locally and explain. */
+function handleBlockedRequests_(blocked) {
+  var refs = Object.keys(blocked || {});
+  if (!refs.length) return;
+  var gone = [];
+  requestsStore = (requestsStore || []).filter(function(r) {
+    if (!blocked[r.ref]) return true;
+    gone.push(r);
+    return false;
+  });
+  refs.forEach(function(ref) { try { clearProtectedRef(ref); } catch(e) {} });
+  if (!gone.length) return;
+  try { persistRequestsToStorage(); } catch(e) {}
+  try { rebuildRequestsTable(); renderHistory(); renderDashboard(); } catch(e) {}
+  var mine = gone.filter(function(r) { try { return isMyRequest(r); } catch(e) { return true; } });
+  if (!mine.length) return;
+  var seen = {};
+  var items = mine.filter(function(r) { var k = r.bundleRef || r.ref; if (seen[k]) return false; seen[k] = 1; return true; });
+  var html = '<p style="margin:0 0 10px">The following request' + (items.length === 1 ? ' was' : 's were') + ' <strong>not submitted</strong> and did not reach approvals:</p>'
+    + '<ul style="margin:0 0 10px 18px;padding:0">' + items.map(function(r) {
+        return '<li style="margin-bottom:6px"><strong>' + _rqEsc(r.bundleRef || r.ref) + '</strong> · ' + _rqEsc(r.project) + ' · ' + _rqEsc(r.category)
+          + ' — ' + _rqEsc(r.costItem || r.costSummary || '') + '<br><span style="color:#B42318">' + _rqEsc(blocked[r.ref]) + '</span></li>';
+      }).join('') + '</ul><p style="margin:0;color:#475569">You can raise a new request using a form that is available to you.</p>';
+  showBlockedNotice_(html);
+  appendSyncLog('Server refused ' + gone.length + ' new request(s): ' + refs.join(', '));
+}
+function showBlockedNotice_(html) {
+  var ov = document.getElementById('rqBlockedOverlay');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'rqBlockedOverlay';
+    ov.className = 'rq-blocked-ov';
+    ov.innerHTML = '<div class="rq-blocked-box" role="alertdialog" aria-modal="true"><div class="rq-blocked-h">Request not submitted</div>'
+      + '<div class="rq-blocked-body"></div><div class="rq-blocked-f"><button type="button" class="btn btn-primary">OK</button></div></div>';
+    ov.querySelector('button').addEventListener('click', function(){ ov.style.display = 'none'; });
+    document.body.appendChild(ov);
+  }
+  ov.querySelector('.rq-blocked-body').innerHTML = html;
+  ov.style.display = 'flex';
+}
+
 // ── Submit all forms at once ─────────────────────────────
 async function submitAllRequests() {
   if (_reqSubmitting) return;
@@ -10107,6 +10212,10 @@ async function submitAllRequests() {
 
   _reqSubmitting = true;
   if (btn) { btn.disabled = true; btn.style.opacity = '.5'; btn.textContent = 'Checking…'; }
+  // Always re-read the live form settings: an admin may have changed them while this form was open
+  var cfgCheck = (gsWebAppUrl && gsWebAppUrl !== 'YOUR_WEB_APP_URL_HERE')
+    ? Promise.race([pullReqFormConfig().catch(function(){ return false; }), new Promise(function(r){ setTimeout(function(){ r(false); }, 4000); })])
+    : Promise.resolve(false);
   try {
     // Re-check Client SNs against the live Clients sheet before saving
     var needsClients = activeIdx.some(function(i){ var s = _formSpec(_reqForms[i]); return s && s.needClient; });
@@ -10145,11 +10254,20 @@ async function submitAllRequests() {
         } catch (eChk) {}
       }
     }
+    try { await cfgCheck; } catch (eCfg) {}
   } finally {
     _reqSubmitting = false;
   }
 
   var vals = _validateAllReqForms();
+  var offIdx = activeIdx.filter(function(i){ return vals[i].formOff; });
+  if (offIdx.length) {
+    _reqForms.forEach(function(f, i){ f.collapsed = (i !== offIdx[0]) && !_isBlankForm(f); });
+    _renderReqForms();
+    if (btn) btn.textContent = 'Submit request';
+    toast('Not submitted — the admin has turned off the "' + _reqForms[offIdx[0]].category + '" form for your role', 'warn');
+    return;
+  }
   var bad = activeIdx.find(function(i){ return !vals[i].ok; });
   var snFail = function(v){ return v && v.spec && v.spec.needClient && !v.client; };
   if (bad != null && activeIdx.some(function(i){ return snFail(vals[i]); })
@@ -11260,6 +11378,12 @@ async function pushToSheets(opts) {
       appendSyncLog('Request ref clash resolved: ' + JSON.stringify(res.remap));
     }
 
+    // Server refused new requests under the live form settings → take them off this device and tell the requester
+    if (res.blocked && Object.keys(res.blocked).length) {
+      try { handleBlockedRequests_(res.blocked); } catch (eB) {}
+      pushedRefList = pushedRefList.filter(function(x) { return !res.blocked[x]; });
+    }
+
     // Only clear dirty for refs we actually sent — keep any that arrived mid-push
     pushedRefList.forEach(function(ref){ try { clearProtectedRef(ref); } catch(e) {} });
 
@@ -12014,6 +12138,7 @@ async function checkVersionAndSync() {
     try { res = await _gasCallRaw({ action: 'getVersion', since: _lastKnownVersion >= 0 ? _lastKnownVersion : undefined }); } catch (eV) { res = null; } finally { window._versionCheckInFlight = false; }
     if (!res || !res.ok) return false;
     var serverVersion = res.version;
+    if (res.cfgAt != null) checkLiveFormConfig_(res.cfgAt);
 
     if (_lastKnownVersion === -1) {
       _lastKnownVersion = serverVersion;
