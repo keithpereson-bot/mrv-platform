@@ -5793,6 +5793,10 @@ function isProtectedLocalRef(ref) {
   return true;
 }
 
+/** Has this device changed the request without the server having it yet? */
+function isProtectedRef(ref) {
+  return !!(ref && _pendingLocalRefs && _pendingLocalRefs[String(ref)]);
+}
 function clearProtectedRef(ref) {
   if (ref && _pendingLocalRefs[String(ref)]) {
     delete _pendingLocalRefs[String(ref)];
@@ -5951,6 +5955,7 @@ function mergeRequestsFromServer(serverRows) {
     var ref = String(r['Ref #'] || r.ref || '').trim();
     if (!ref) return;
     sheetsRefs.add(ref);
+    var wasPendingHere = isProtectedRef(ref);
     clearProtectedRef(ref);
 
     // Live on server ⇒ not deleted. Resurrect if tombstoned.
@@ -5960,6 +5965,19 @@ function mergeRequestsFromServer(serverRows) {
     }
 
     var local = localByRef[ref];
+    if (local && !sameRequesterLocal_(local, r) && wasPendingHere) {
+      // Same ref, different requester, and mine is not on the server yet: my request moves to a new ref
+      rekeyLocalSubmission_(ref);
+      delete localByRef[ref];
+      (window._rekeyedPush = window._rekeyedPush || []).push(ref);
+      local = null;
+    } else if (local && !sameRequesterLocal_(local, r) && !wasPendingHere && (normalizeStatus_(local.status) === 'Draft' || normalizeStatus_(local.status) === 'Pending') && local.createdBy && currentUser && String(local.createdBy).toLowerCase() === String(currentUser.email || '').toLowerCase()) {
+      // My own earlier pending request was overwritten on the server by a clash: keep mine under a new ref
+      rekeyLocalSubmission_(ref);
+      delete localByRef[ref];
+      (window._rekeyedPush = window._rekeyedPush || []).push(ref);
+      local = null;
+    }
     var sheetsStatus = normalizeStatus_(r['Status'] || r.status || 'Draft');
     var localStatus  = local ? normalizeStatus_(local.status) : 'Draft';
     // Never downgrade: max(sheets, local, persistent floor)
@@ -6043,6 +6061,10 @@ function mergeRequestsFromServer(serverRows) {
   });
 
   var _rj = (typeof rejectedRefSet_ === 'function') ? rejectedRefSet_() : {};
+  if (window._rekeyedPush && window._rekeyedPush.length) {
+    window._rekeyedPush = [];
+    setTimeout(function() { try { persistRequestsToStorage(); backgroundPush({ immediate: true }); } catch (e) {} }, 300);
+  }
   if (window._tbHeal && window._tbHeal.length) {
     var heal = window._tbHeal.splice(0);
     setTimeout(function() {
@@ -6051,6 +6073,49 @@ function mergeRequestsFromServer(serverRows) {
     }, 1500);
   }
   return imported.concat(localOnly).filter(function(r) { return !_rj[String(r.ref)]; });
+}
+
+/** Globally unique request ref, e.g. REQ-261128-K7Q2M9. Two devices submitting at the same
+ *  moment can no longer produce the same ref (the old per-device counter did: REQ-173 twice). */
+function newReqRef_() {
+  var A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  var d = new Date();
+  var ymd = String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+  var bytes = new Uint8Array(6);
+  try { (window.crypto || window.msCrypto).getRandomValues(bytes); } catch (e) { for (var j = 0; j < 6; j++) bytes[j] = Math.floor(Math.random() * 256); }
+  var tail = '';
+  for (var i = 0; i < 6; i++) tail += A[bytes[i] % A.length];
+  var ref = 'REQ-' + ymd + '-' + tail;
+  if ((requestsStore || []).some(function(r) { return r.ref === ref; })) return newReqRef_();
+  return ref;
+}
+function sameRequesterLocal_(a, b) {
+  var low = function(x) { return String(x || '').trim().toLowerCase(); };
+  var ae = low(a.requesterEmail || a.createdBy), be = low(b.requesterEmail || b.createdBy || b['Requester Email']);
+  if (ae && be) return ae === be;
+  var an = low(a.requester), bn = low(b.requester || b['Requester']);
+  if (an && bn) return an === bn;
+  return true;
+}
+/** Give one local submission new refs (bundle mates move together) and queue it for upload. */
+function rekeyLocalSubmission_(oldRef, newRefs) {
+  var r = (requestsStore || []).find(function(x) { return x.ref === oldRef; });
+  if (!r) return;
+  var b = reqBundleOf(r);
+  var mates = b ? (requestsStore || []).filter(function(x) { return reqBundleOf(x) === b && sameRequesterLocal_(x, r); }) : [r];
+  var map = newRefs || {};
+  mates.forEach(function(m) { if (!map[m.ref]) map[m.ref] = newReqRef_(); });
+  var swap = function(s) { return String(s || '').replace(/REQ-[A-Za-z0-9-]+/g, function(t) { return map[t] || t; }); };
+  mates.forEach(function(m) {
+    var old = m.ref;
+    m.ref = map[old];
+    if (m.bundleRef) m.bundleRef = swap(m.bundleRef);
+    if (m.description) m.description = swap(m.description);
+    delete m.requestId;
+    try { clearProtectedRef(old); } catch (e) {}
+    try { markLocalWrite(m.ref); } catch (e) {}
+  });
+  return map;
 }
 
 // reqCounter always derived from current store (declared AFTER requestsStore)
@@ -8699,7 +8764,7 @@ function normalizeStdAmounts_(raw) {
 function reqBundleOf(r) {
   if (!r) return '';
   if (r.bundleRef) return String(r.bundleRef);
-  var m = String(r.description || '').match(/Transport & Airtime bundle (REQ-\d+\/REQ-\d+)/);
+  var m = String(r.description || '').match(/Transport & Airtime bundle (REQ-[A-Za-z0-9-]+\/REQ-[A-Za-z0-9-]+)/);
   return m ? m[1] : '';
 }
 
@@ -9870,10 +9935,7 @@ async function submitAllRequests() {
   activeIdx.forEach(function(i) {
     var f = _reqForms[i], v = vals[i];
     var parts = v.spec.parts.filter(function(p){ return _partIncluded(f, p); });
-    var refs = parts.map(function() {
-      reqCounter++;
-      return 'REQ-' + String(reqCounter).padStart(3, '0');
-    });
+    var refs = parts.map(function() { return newReqRef_(); });
     var bundle = refs.length > 1 ? refs.join('/') : '';
     var notes = String(f.desc || '').trim();
     var excessReason = v.excess ? String(f.excessReason || '').trim() : '';
@@ -10928,6 +10990,22 @@ async function pushToSheets(opts) {
     }
 
     if (!res || res.ok === false) throw new Error((res && res.error) || 'Push failed');
+
+    // Server stored a clashing request under a new ref → adopt it locally
+    if (res.remap && Object.keys(res.remap).length) {
+      Object.keys(res.remap).forEach(function(oldRef) {
+        var r0 = (requestsStore || []).find(function(x) { return x.ref === oldRef; });
+        if (!r0) return;
+        var b0 = reqBundleOf(r0);
+        var map0 = {};
+        Object.keys(res.remap).forEach(function(k) { map0[k] = res.remap[k]; });
+        rekeyLocalSubmission_(oldRef, map0);
+        pushedRefList = pushedRefList.map(function(x) { return res.remap[x] || x; });
+        Object.keys(map0).forEach(function(k) { try { clearProtectedRef(map0[k]); } catch (e) {} });
+      });
+      try { persistRequestsToStorage(); rebuildRequestsTable(); renderHistory(); } catch (eR) {}
+      appendSyncLog('Request ref clash resolved: ' + JSON.stringify(res.remap));
+    }
 
     // Only clear dirty for refs we actually sent — keep any that arrived mid-push
     pushedRefList.forEach(function(ref){ try { clearProtectedRef(ref); } catch(e) {} });
