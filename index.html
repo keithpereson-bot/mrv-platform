@@ -13550,6 +13550,23 @@ async function saveNewPassword() {
   }
 }
 
+/** Has the requester acknowledged this payment? Decided from the signer's name/time (always kept),
+ *  not from the signature image (dropped from phone storage when it is full, and downloaded later). */
+function isAcknowledged_(r) {
+  return !!(r && (r.requesterSigName || r.requesterSigTime || (r.requesterSig && String(r.requesterSig).length > 50)));
+}
+var _ackImgFetchAt = 0;
+/** Signed, but the image is not on this device yet → fetch the images quietly. */
+function refetchMissingAckImages_() {
+  if (!gsWebAppUrl || Date.now() - _ackImgFetchAt < 60000) return;
+  var refs = (requestsStore || []).filter(function(r) {
+    return r && r.status === 'Paid' && (r.requesterSigName || r.requesterSigTime) && !(r.requesterSig && String(r.requesterSig).length > 50);
+  }).map(function(r) { return r.ref; });
+  if (!refs.length) return;
+  _ackImgFetchAt = Date.now();
+  try { fetchMissingSigs_(refs); } catch (e) {}
+}
+
 /** Red count on "My Submissions" in the sidebar while paid requests await the requester's signature. */
 function updateSignDueBadge_(n) {
   var nav = document.getElementById('navMySubmissions');
@@ -14372,7 +14389,7 @@ function filterHistory(filter) {
 
   // Show "Sign All Paid" only if there are paid-but-unsigned requests
   var unsignedPaid = (requestsStore || []).filter(function(r){
-    return r.status === 'Paid' && isMyRequest(r) && !r.requesterSig;
+    return r.status === 'Paid' && isMyRequest(r) && !isAcknowledged_(r);
   });
   var signAllBtn = document.getElementById('signAllPaidBtn');
   if (signAllBtn) signAllBtn.style.display = unsignedPaid.length > 0 ? '' : 'none';
@@ -14383,7 +14400,7 @@ function filterHistory(filter) {
     signAllBtnMine.textContent = unsignedPaid.length > 0 ? 'Sign all paid (' + unsignedPaid.length + ')' : 'Sign all paid';
   }
   if (signAllBtn) signAllBtn.classList.toggle('btn-sign-due', unsignedPaid.length > 0);
-  try { updateSignDueBadge_(unsignedPaid.length); } catch (eB) {}
+  try { refetchMissingAckImages_(); } catch (eF) {}
 
   // Prefer the tab table; fall back to legacy history body
   var tbody = document.getElementById('bodyMine') || document.getElementById('historyBody');
@@ -14437,13 +14454,16 @@ function filterHistory(filter) {
 
     var ackHtml = '';
     if (r.status === 'Paid') {
-      if (r.requesterSig) {
+      if (isAcknowledged_(r) && !(r.requesterSig && String(r.requesterSig).length > 50)) {
+        ackHtml = '<div style="display:flex;flex-direction:column;gap:1px"><span style="color:var(--success);font-size:11.5px;font-weight:600">✓ Signed</span>'
+          + '<span style="font-size:10.5px;color:var(--muted)">' + _rqEsc(r.requesterSigName || '') + (r.requesterSigTime ? ' · ' + _rqEsc(fmtDate(r.requesterSigTime)) : '') + '</span></div>';
+      } else if (r.requesterSig) {
         ackHtml = '<div style="display:flex;align-items:center;gap:6px">'
           + '<img src="'+r.requesterSig+'" style="height:32px;max-width:90px;object-fit:contain;border:1px solid var(--border);border-radius:4px;padding:2px;background:#fff">'
           + '<span style="color:var(--success);font-size:11px;font-weight:600">✓ Signed</span>'
           + '</div>';
       } else {
-        ackHtml = '<button class="btn btn-sm btn-sign-due" style="font-size:11.5px" data-aref="'+_rqEsc(String(r.ref||''))+'" onclick="openAckModal(this.dataset.aref)">'
+        ackHtml = '<button class="btn btn-secondary btn-sm" style="font-size:11.5px" data-aref="'+_rqEsc(String(r.ref||''))+'" onclick="openAckModal(this.dataset.aref)">'
           + 'Sign to Acknowledge</button>';
       }
     } else {
@@ -14602,13 +14622,13 @@ function confirmAck() {
     var uname = (currentUser ? currentUser.name : '').toLowerCase().trim();
     targets = requestsStore.filter(function(r){
       return r.status === 'Paid'
-        && (r.requester||'').toLowerCase().trim() === uname
-        && !r.requesterSig;
+        && ((r.requester||'').toLowerCase().trim() === uname || isMyRequest(r))
+        && !isAcknowledged_(r);
     });
   } else {
     targets = bundleMateRefs(_ackTargetRef).map(function(ref){
       return requestsStore.find(function(r){ return r.ref === ref; });
-    }).filter(function(r){ return r && r.status === 'Paid' && !r.requesterSig; });
+    }).filter(function(r){ return r && r.status === 'Paid' && !isAcknowledged_(r); });
   }
 
   targets.forEach(function(r){
