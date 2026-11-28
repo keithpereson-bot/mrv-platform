@@ -4052,6 +4052,166 @@
   /* Role visibility must win over the tab-band styles */
   body.role-requester .req-tabs .req-tab.non-requester-only,
   body.role-requester .non-requester-only { display: none !important; }
+
+  /* ================================================================
+     REQUEST FORM — professional, high-visibility design
+     ================================================================ */
+  body .rq-modal {
+    width: min(880px, 96vw) !important; max-width: 96vw !important; border-radius: 16px !important;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, .28) !important; border: none !important;
+  }
+  body .rq-modal .rq-head {
+    display: flex !important; align-items: center !important; gap: 14px !important;
+    background: linear-gradient(135deg, #163A8C 0%, #1E4DB7 60%, #2F62D8 100%) !important;
+    color: #fff !important; padding: 18px 22px !important; border-bottom: none !important;
+  }
+  body .rq-modal .rq-head-icon {
+    width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+    background: rgba(255,255,255,.16); display: flex; align-items: center; justify-content: center; color: #fff;
+  }
+  body .rq-modal .rq-head-main { flex: 1; min-width: 0; }
+  body .rq-modal .rq-head-h { display: block; font-size: 19px; font-weight: 700; letter-spacing: -.01em; color: #fff; }
+  body .rq-modal .rq-asline { font-size: 13px !important; color: rgba(255,255,255,.85) !important; margin-top: 3px; }
+  body .rq-modal .rq-asline strong { color: #fff !important; }
+  body .rq-modal .rq-head .close-btn {
+    color: #fff !important; background: rgba(255,255,255,.14) !important; width: 38px; height: 38px;
+    border-radius: 10px !important; font-size: 22px !important; display: flex; align-items: center; justify-content: center; border: none !important;
+  }
+  body .rq-modal .rq-head .close-btn:hover { background: rgba(255,255,255,.26) !important; }
+
+  body .rq-modal .rq-body { background: #F1F5F9 !important; padding: 18px !important; gap: 14px !important; }
+  body .rq-modal .rq-card {
+    border-radius: 14px !important; border: 1px solid #E2E8F0 !important; background: #fff !important;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, .06) !important;
+  }
+  body .rq-modal .rq-card:not(.is-collapsed) { border-color: #C7D2FE !important; box-shadow: 0 6px 20px rgba(30, 77, 183, .10) !important; }
+  body .rq-modal .rq-card-head { padding: 14px 16px !important; gap: 12px !important; }
+  body .rq-modal .rq-num {
+    width: 32px !important; height: 32px !important; border-radius: 50% !important; font-size: 14px !important; font-weight: 700 !important;
+    background: #1E4DB7 !important; color: #fff !important; display: inline-flex !important; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  body .rq-modal .rq-card.is-collapsed .rq-num { background: #94A3B8 !important; }
+  body .rq-modal .rq-head-title { font-size: 16px !important; font-weight: 700 !important; color: #0F172A !important; }
+  body .rq-modal .rq-head-sub { font-size: 13px !important; color: #64748B !important; margin-top: 1px; }
+  body .rq-modal .rq-pill { font-size: 12px !important; padding: 4px 10px !important; border-radius: 999px !important; font-weight: 600 !important; }
+  body .rq-modal .rq-card-body { padding: 6px 18px 18px !important; gap: 16px !important; border-top: 1px solid #EEF2F7 !important; }
+
+  body .rq-modal .rq-step { gap: 10px !important; padding-top: 12px !important; }
+  body .rq-modal .rq-step-label {
+    font-size: 13px !important; font-weight: 700 !important; letter-spacing: .04em !important; color: #1E293B !important; gap: 10px !important;
+  }
+  body .rq-modal .rq-step-label span {
+    width: 26px !important; height: 26px !important; border: none !important; background: #E0E7FF !important; color: #1E4DB7 !important;
+    font-size: 13px !important; font-weight: 700 !important;
+  }
+  body .rq-modal label { font-size: 13px !important; font-weight: 600 !important; color: #334155 !important; margin-bottom: 6px !important; }
+  body .rq-modal input[type="text"], body .rq-modal input[type="number"], body .rq-modal input[type="tel"],
+  body .rq-modal input[type="date"], body .rq-modal select, body .rq-modal textarea {
+    font-size: 15px !important; min-height: 46px !important; padding: 10px 13px !important; border-radius: 10px !important;
+    border: 1.5px solid #CBD5E1 !important; background-color: #fff !important; color: #0F172A !important;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  body .rq-modal textarea { min-height: 92px !important; line-height: 1.45 !important; }
+  body .rq-modal input:focus, body .rq-modal select:focus, body .rq-modal textarea:focus {
+    outline: none !important; border-color: #1E4DB7 !important; box-shadow: 0 0 0 3px rgba(30, 77, 183, .16) !important;
+  }
+  body .rq-modal input.rq-ro, body .rq-modal input[readonly] { background-color: #F1F5F9 !important; color: #334155 !important; }
+  body .rq-modal .rq-meta { font-size: 14px !important; }
+
+  body .rq-modal .rq-chips { gap: 8px !important; }
+  body .rq-modal .rq-chip {
+    font-size: 14px !important; padding: 10px 18px !important; min-height: 42px; border-radius: 999px !important;
+    border: 1.5px solid #CBD5E1 !important; font-weight: 500 !important;
+  }
+  body .rq-modal .rq-chip.is-on { background: #1E4DB7 !important; border-color: #1E4DB7 !important; color: #fff !important; font-weight: 600 !important; }
+
+  body .rq-modal .rq-lines { border-radius: 12px !important; border: 1px solid #E2E8F0 !important; overflow: hidden; background: #fff; }
+  body .rq-modal .rq-line { padding: 14px 16px !important; }
+  body .rq-modal .rq-line:hover { background: #F5F8FF !important; }
+  body .rq-modal .rq-line-name { font-size: 14.5px !important; font-weight: 600 !important; color: #0F172A !important; }
+  body .rq-modal .rq-small { font-size: 12.5px !important; }
+  body .rq-modal .rq-selected-line {
+    background: #EFF4FF !important; border: 1px solid #C7D2FE !important; border-radius: 12px !important; padding: 12px 14px !important;
+  }
+  body .rq-modal .rq-budget { font-size: 13px !important; line-height: 1.6 !important; }
+  body .rq-modal .rq-block { border-radius: 12px !important; padding: 14px !important; }
+  body .rq-modal .rq-block-title { font-size: 14px !important; font-weight: 700 !important; color: #0F172A !important; }
+  body .rq-modal .rq-tr-head { font-size: 12px !important; font-weight: 600 !important; color: #64748B !important; }
+  body .rq-modal .rq-tr-row input { min-height: 42px !important; }
+  body .rq-modal .rq-tr-tot { font-size: 14px !important; font-weight: 700 !important; }
+  body .rq-modal .rq-tr-foot { font-size: 14px !important; }
+  body .rq-modal .rq-sn-hint { font-size: 12.5px !important; margin-top: 5px; }
+  body .rq-modal .rq-excess { border-radius: 12px !important; }
+  body .rq-modal .rq-add-form {
+    font-size: 15px !important; padding: 14px !important; border-radius: 12px !important;
+    border: 2px dashed #A5B4FC !important; color: #1E4DB7 !important; background: #fff !important;
+  }
+  body .rq-modal .rq-add-form:hover { background: #EEF2FF !important; border-color: #1E4DB7 !important; }
+
+  body .rq-modal .rq-footer {
+    padding: 14px 20px !important; background: #fff !important; border-top: 1px solid #E2E8F0 !important;
+    box-shadow: 0 -6px 16px rgba(15, 23, 42, .05);
+  }
+  body .rq-modal .rq-footer-sum { font-size: 14px !important; font-weight: 700 !important; color: #0F172A !important; }
+  body .rq-modal .rq-footer .btn { min-height: 44px; font-size: 14px !important; border-radius: 10px !important; padding: 0 16px !important; }
+  body .rq-modal #submitReqBtn {
+    min-height: 46px; font-size: 15px !important; font-weight: 700 !important; padding: 0 26px !important;
+    box-shadow: 0 6px 16px rgba(30, 77, 183, .30);
+  }
+
+  /* ---------- Phones: full-screen form ---------- */
+  @media (max-width: 768px) {
+    body #requestModal.modal-overlay { padding: 0 !important; align-items: stretch !important; justify-content: stretch !important; }
+    body #requestModal .rq-modal {
+      width: 100vw !important; max-width: 100vw !important; height: 100vh !important; height: 100dvh !important;
+      max-height: none !important; margin: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+    }
+    body .rq-modal .rq-head { padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 14px !important; gap: 12px !important; }
+    body .rq-modal .rq-head-icon { width: 40px; height: 40px; }
+    body .rq-modal .rq-head-h { font-size: 20px; }
+    body .rq-modal .rq-asline { font-size: 13.5px !important; }
+    body .rq-modal .rq-body { padding: 12px !important; gap: 12px !important; }
+    body .rq-modal .rq-card-head { padding: 14px !important; }
+    body .rq-modal .rq-head-title { font-size: 17px !important; }
+    body .rq-modal .rq-head-sub { font-size: 13.5px !important; }
+    body .rq-modal .rq-card-body { padding: 4px 14px 16px !important; }
+    body .rq-modal .rq-step-label { font-size: 14px !important; }
+    body .rq-modal label { font-size: 14px !important; }
+    body .rq-modal input[type="text"], body .rq-modal input[type="number"], body .rq-modal input[type="tel"],
+    body .rq-modal input[type="date"], body .rq-modal select, body .rq-modal textarea {
+      font-size: 16px !important; min-height: 50px !important;      /* 16px: iPhone does not zoom on focus */
+    }
+    body .rq-modal .rq-grid2 { grid-template-columns: 1fr !important; }
+    body .rq-modal .rq-chip { font-size: 15px !important; min-height: 46px; padding: 11px 18px !important; }
+    body .rq-modal .rq-line { padding: 16px !important; }
+    body .rq-modal .rq-line-name { font-size: 15.5px !important; }
+    body .rq-modal .rq-tr-head { display: none !important; }
+    body .rq-modal .rq-tr-row {
+      grid-template-columns: 1fr 1fr 1fr 40px !important; gap: 8px !important;
+      padding: 10px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px;
+    }
+    body .rq-modal .rq-tr-row > input:first-child { grid-column: 1 / 4; grid-row: 1; }
+    body .rq-modal .rq-tr-row > .rq-icon-btn { grid-column: 4; grid-row: 1; width: 40px; height: 50px; font-size: 22px; }
+    body .rq-modal .rq-tr-row > input:nth-child(2) { grid-column: 1; grid-row: 2; }
+    body .rq-modal .rq-tr-row > input:nth-child(3) { grid-column: 2; grid-row: 2; }
+    body .rq-modal .rq-tr-row > .rq-tr-tot { grid-column: 3 / 5; grid-row: 2; align-self: center; text-align: right; font-size: 15px !important; }
+    body .rq-modal .rq-tr-foot { flex-wrap: wrap; gap: 8px; }
+    body .rq-modal .rq-add-form { font-size: 16px !important; padding: 16px !important; }
+    body .rq-modal .rq-footer {
+      position: sticky; bottom: 0; padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+      display: grid !important; grid-template-columns: 1fr; gap: 10px !important;
+    }
+    body #requestModal.modal-overlay { z-index: 10000 !important; }      /* above the app's mobile nav bar */
+    body .rq-modal .rq-footer-left { justify-content: space-between; width: 100%; flex-direction: row-reverse; }
+    body .rq-modal .rq-footer-left .btn {
+      min-height: 0 !important; padding: 6px 4px !important; border: none !important; background: none !important;
+      color: #64748B !important; font-size: 13.5px !important; font-weight: 600 !important; text-decoration: underline; box-shadow: none !important;
+    }
+    body .rq-modal .rq-footer-sum { font-size: 15px !important; }
+    body .rq-modal .rq-footer-right { display: grid !important; grid-template-columns: 1fr 1.6fr; gap: 10px; width: 100%; }
+    body .rq-modal .rq-footer-right .btn { width: 100%; justify-content: center; min-height: 50px; font-size: 15px !important; }
+    body .rq-modal #submitReqBtn { font-size: 16px !important; min-height: 52px; }
+  }
 </style>
 </head>
 <body>
@@ -5356,9 +5516,10 @@
 <!-- Request Modal -->
 <div id="requestModal" class="modal-overlay" onclick="closeModalOutside(event,'requestModal')">
   <div class="modal modal-wide rq-modal">
-    <div class="modal-header">
-      <div>
-        <strong>New Payment Requests</strong>
+    <div class="modal-header rq-head">
+      <div class="rq-head-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg></div>
+      <div class="rq-head-main">
+        <strong class="rq-head-h">New Payment Request</strong>
         <div class="rq-asline">Requesting as <strong id="rqRequesterName">—</strong>
           <span class="rq-lock" title="Taken from your user account — cannot be edited"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
         </div>
@@ -9622,8 +9783,8 @@ function _reqCardHtml(f, idx, v) {
             var tot = _rqNum(r.qty) * _rqNum(r.unit);
             return '<div class="rq-tr-row">'
               + '<input type="text" data-f="' + f.id + '" data-k="tr" data-i="' + i + '" data-field="desc" value="' + _rqEsc(r.desc) + '" placeholder="e.g. Office to field site">'
-              + '<input type="number" inputmode="decimal" min="0" data-f="' + f.id + '" data-k="tr" data-i="' + i + '" data-field="qty" value="' + _rqEsc(r.qty) + '">'
-              + '<input type="number" inputmode="decimal" min="0" data-f="' + f.id + '" data-k="tr" data-i="' + i + '" data-field="unit" value="' + _rqEsc(r.unit) + '">'
+              + '<input type="number" inputmode="decimal" min="0" data-f="' + f.id + '" data-k="tr" data-i="' + i + '" data-field="qty" value="' + _rqEsc(r.qty) + '" placeholder="Qty">'
+              + '<input type="number" inputmode="decimal" min="0" data-f="' + f.id + '" data-k="tr" data-i="' + i + '" data-field="unit" value="' + _rqEsc(r.unit) + '" placeholder="Unit cost">'
               + '<span class="rq-tr-tot" id="rqtt-' + f.id + '-' + i + '">' + fmt(tot) + '</span>'
               + '<button type="button" class="rq-icon-btn" data-act="trDel" data-f="' + f.id + '" data-i="' + i + '" title="Remove row" aria-label="Remove row">×</button>'
               + '</div>';
