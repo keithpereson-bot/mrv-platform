@@ -10734,6 +10734,7 @@ async function _gasCallRaw(payload) {
       if (payload.key) q += '&key=' + encodeURIComponent(payload.key);
       if (payload.token) q += '&token=' + encodeURIComponent(payload.token);
       if (payload.email) q += '&email=' + encodeURIComponent(payload.email);
+      if (payload.lite) q += '&lite=1';
       resp = await fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + q, {
         method: 'GET',
         redirect: 'follow',
@@ -10986,10 +10987,29 @@ async function pullRequestsOnly(opts) {
           await new Promise(function(r){ setTimeout(r, 2000 * attempt); });
           appendSyncLog('Retrying getRequests (' + (attempt + 1) + '/' + attempts + ')…');
         }
-        var res = await gasCall({ action: 'getRequests' });
+        var res = await gasCall({ action: 'getRequests', lite: true });
         if (!res || !res.ok) {
           lastErr = (res && res.error) || 'not ok';
           continue;
+        }
+        if (res.lite && Array.isArray(res.requests)) {
+          var needSig = [];
+          var byRef = {};
+          (requestsStore || []).forEach(function(x) { byRef[x.ref] = x; });
+          res.requests.forEach(function(r) {
+            var ref = String(r['Ref #'] || r.ref || '').trim();
+            var loc = byRef[ref];
+            [['Sig Data', 'sigDataUrl'], ['Requester Sig', 'requesterSig']].forEach(function(pair) {
+              var v = String(r[pair[0]] || '');
+              if (v.indexOf('__sig:') === 0) {
+                var len = +v.slice(6);
+                var have = loc && loc[pair[1]] ? String(loc[pair[1]]).length : 0;
+                if (have !== len && needSig.indexOf(ref) === -1) needSig.push(ref);
+                r[pair[0]] = '';            // merge keeps the local copy
+              }
+            });
+          });
+          if (needSig.length) setTimeout(function() { fetchMissingSigs_(needSig); }, 50);
         }
         // Apply server rejects BEFORE merging, so rejected requests leave every device
         try {
@@ -11582,7 +11602,20 @@ function gsPushIfConnected() { syncAfterChange(); }
 // Auto-sync: one request at a time, never overlapping.
 // (An overlapping 2s setInterval flooded Apps Script, which then throttled the
 //  deployment — the "works after refresh, disconnects shortly after" symptom.)
-var AUTO_SYNC_INTERVAL = 20000;         // version check every 20s (avoid Apps Script busy)isible
+var AUTO_SYNC_INTERVAL = 20000;         // idle: version check every 20s
+var AUTO_SYNC_FAST = 3000;              // active (visible + used in the last 5 min): every 3s — new requests appear within ~5s
+var AUTO_SYNC_ACTIVE_WINDOW = 5 * 60000;
+window._lastUserActivity = Date.now();
+['pointerdown', 'keydown', 'wheel', 'touchstart', 'focus'].forEach(function(ev) {
+  window.addEventListener(ev, function() {
+    var wasIdle = (Date.now() - (window._lastUserActivity || 0)) > AUTO_SYNC_ACTIVE_WINDOW;
+    window._lastUserActivity = Date.now();
+    if (wasIdle && typeof startAutoSync === 'function' && gsWebAppUrl) { try { startAutoSync(); } catch (e) {} }
+  }, { passive: true, capture: true });
+});
+function syncIsActive_() {
+  return !document.hidden && (Date.now() - (window._lastUserActivity || 0)) < AUTO_SYNC_ACTIVE_WINDOW;
+}
 var AUTO_SYNC_MAX_BACKOFF = 120000;     // up to 2 min after repeated failures (avoid 404 storms)
 var FULL_REFRESH_EVERY_MS = 5 * 60000;  // budgets + form settings every 5 min
 var CLIENTS_REFRESH_EVERY_MS = 10 * 60000; // Clients sheet every 10 min (also on opening the request form)
@@ -11594,14 +11627,35 @@ var _lastFullRefresh = Date.now();
 var _lastClientsRefresh = Date.now();
 var _syncLoopToken = 0;
 
+/** Download signature images only for the requests that are missing them. */
+async function fetchMissingSigs_(refs) {
+  for (var i = 0; i < refs.length; i += 25) {
+    try {
+      var res = await gasCall({ action: 'getSigs', refs: refs.slice(i, i + 25) });
+      if (!res || !res.ok) return;
+      (res.sigs || []).forEach(function(sg) {
+        var e = (requestsStore || []).find(function(x) { return x.ref === sg.ref; });
+        if (!e) return;
+        if (sg.sigDataUrl && sg.sigDataUrl.length > 50) e.sigDataUrl = sg.sigDataUrl;
+        if (sg.requesterSig && sg.requesterSig.length > 50) e.requesterSig = sg.requesterSig;
+      });
+      try { persistRequestsToStorage(); } catch (e2) {}
+    } catch (e) { return; }
+  }
+  try { rebuildRequestsTable(); renderHistory(); } catch (e3) {}
+}
+
 async function checkVersionAndSync() {
   if (!gsWebAppUrl || gsWebAppUrl === 'YOUR_WEB_APP_URL_HERE') return true;
   if (shouldSkipPull()) return true;
   if (window._gas404Until && Date.now() < window._gas404Until) return false;
   if (gasBusy() > 1) return true; // other requests running — don't pile up
+  if (window._versionCheckInFlight) return true;
 
   try {
-    var res = await gasCall({ action: 'getVersion' });
+    window._versionCheckInFlight = true;
+    var res;
+    try { res = await gasCall({ action: 'getVersion' }); } finally { window._versionCheckInFlight = false; }
     if (!res || !res.ok) return false;
     var serverVersion = res.version;
 
@@ -11650,17 +11704,18 @@ function startAutoSync() {
     } catch (eTick) { ok = false; }
     var turbo = window._turboSyncUntil && Date.now() < window._turboSyncUntil;
     if (ok) {
-      _syncDelay = turbo ? 5000 : AUTO_SYNC_INTERVAL;
+      // Small jitter so many open devices do not hit Apps Script in lock-step
+      _syncDelay = (turbo || syncIsActive_()) ? AUTO_SYNC_FAST + Math.floor(Math.random() * 600) : AUTO_SYNC_INTERVAL;
     } else {
       _syncDelay = Math.min(AUTO_SYNC_MAX_BACKOFF, Math.max(_syncDelay, 5000) * 2);
     }
     if (token === _syncLoopToken) gsAutoSyncTimer = setTimeout(tick, document.hidden ? 20000 : _syncDelay);
   };
-  var firstDelay = (window._turboSyncUntil && Date.now() < window._turboSyncUntil)
+  var firstDelay = ((window._turboSyncUntil && Date.now() < window._turboSyncUntil) || syncIsActive_())
     ? 800
     : Math.min(_syncDelay || AUTO_SYNC_INTERVAL, AUTO_SYNC_INTERVAL);
   gsAutoSyncTimer = setTimeout(tick, firstDelay);
-  appendSyncLog('Auto-sync active (checks every ' + (AUTO_SYNC_INTERVAL/1000) + 's' +
+  appendSyncLog('Auto-sync active (every ' + (AUTO_SYNC_FAST/1000) + 's while in use, ' + (AUTO_SYNC_INTERVAL/1000) + 's when idle' +
     ((window._turboSyncUntil && Date.now() < window._turboSyncUntil) ? ', turbo 1.5s after writes' : '') + ')');
   if (typeof scheduleDirtyFlush_ === 'function') scheduleDirtyFlush_();
 }
