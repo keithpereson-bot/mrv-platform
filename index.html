@@ -7,7 +7,7 @@
 
 
 <!-- BUILD: v5-erp-ui-workspace -->
-<title>MRV Finance Platform</title>
+<title>FACILI</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231E4DB7'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='14' font-family='system-ui,sans-serif' font-weight='700' fill='white'%3EM%3C/text%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script>
@@ -2019,7 +2019,7 @@
     font-weight: 700; font-size: 14px;
   }
   .aside-brand-name {
-    font-size: 12px; font-weight: 700; color: #0F172A; letter-spacing: .02em;
+    font-size: 20px; font-weight: 800; color: #0F172A; letter-spacing: .14em;
     text-transform: uppercase; line-height: 1.25;
   }
   .aside-brand-sub {
@@ -4238,6 +4238,10 @@ body .rq-proj-hit mark { background:#FDE68A; color:inherit; padding:0 1px; borde
 body .rq-proj-tick { color:#1E4DB7; font-weight:700; }
 body .rq-proj-more { font-size:12.5px; color:#64748B; padding:2px 4px; }
 @media (max-width:768px) { body .rq-proj-hit { font-size:16px; min-height:52px; } }
+
+/* FACILI wordmark (sign-in / sign-up) */
+body .login-wordmark { margin-bottom:22px !important; }
+body .login-wordmark span, body #joinScreen .login-wordmark span { font-size:26px !important; font-weight:800 !important; letter-spacing:.16em !important; color:#0F172A !important; line-height:1 !important; }
 </style>
 </head>
 <body>
@@ -4246,8 +4250,7 @@ body .rq-proj-more { font-size:12.5px; color:#64748B; padding:2px 4px; }
 <div id="loginScreen">
   <div class="login-box">
     <div class="login-wordmark">
-      <div class="wordmark-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
-      <span>MRV Platform</span>
+      <span>FACILI</span>
     </div>
     <h2 style="font-size:20px;font-weight:700;margin:0 0 4px;color:#201F1E">Sign In</h2>
     <p style="font-size:13px;color:#8A8886;margin:0 0 24px">Access is restricted to authorised users only.</p>
@@ -4278,8 +4281,7 @@ body .rq-proj-more { font-size:12.5px; color:#64748B; padding:2px 4px; }
 <div id="joinScreen">
   <div class="login-box" style="width:420px">
     <div class="login-wordmark">
-      <div class="wordmark-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg></div>
-      <span>MRV Platform</span>
+      <span>FACILI</span>
     </div>
     <div id="joinLoading" style="font-size:13px;color:#8A8886;padding:20px 0">Checking your sign-up link…</div>
     <div id="joinInvalid" style="display:none">
@@ -6829,6 +6831,20 @@ function populateAllDropdowns() {
 
 // ── Budget doughnut / pie charts ───────────────────────────
 var _budgetCharts = { project: null, util: null, type: null };
+// Charts are redrawn whenever data syncs — animating them every time made them flicker
+(function noChartAnimation() {
+  try {
+    if (!window.Chart || !Chart.defaults) { if (document.readyState !== 'complete') window.addEventListener('load', noChartAnimation, { once: true }); return; }
+    Chart.defaults.animation = false;
+    Chart.defaults.animations = {};
+    if (Chart.defaults.transitions) {
+      ['active', 'resize', 'show', 'hide'].forEach(function(k) {
+        Chart.defaults.transitions[k] = Chart.defaults.transitions[k] || {};
+        Chart.defaults.transitions[k].animation = { duration: 0 };
+      });
+    }
+  } catch (e) {}
+})();
 
 var BUDGET_CHART_COLORS = [
   '#1E4DB7', '#8764B8', '#00B7C3', '#107C10', '#C19C00',
@@ -7361,6 +7377,7 @@ function renderProjectRowCharts(gid, master) {
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: false,
         cutout: '62%',
         plugins: {
           legend: { display: false },
@@ -7677,8 +7694,8 @@ async function downloadAcknowledgedPDF() {
     doc.rect(0, HDR_H, pw, 1.0, 'F');
 
     var title = projectLabel
-      ? 'MRV Platform — Paid Requests Report  ·  ' + projectLabel
-      : 'MRV Platform — Paid Requests Report';
+      ? 'FACILI — Paid Requests Report  ·  ' + projectLabel
+      : 'FACILI — Paid Requests Report';
     doc.setFont('helvetica','bold');
     doc.setFontSize(title.length > 55 ? 9.5 : 10.5);
     doc.setTextColor(...INK);
@@ -7826,7 +7843,7 @@ async function downloadAcknowledgedPDF() {
   paid.forEach(function(r, i) {
     if (rowsOnPage >= maxThisPage) {
       doc.setFont('helvetica','normal'); doc.setFontSize(6); doc.setTextColor(...MUTED);
-      doc.text('MRV Platform — Confidential', ML, ph-4);
+      doc.text('FACILI — Confidential', ML, ph-4);
       doc.text('Page '+pageNum, pw-MR, ph-4, {align:'right'});
       doc.addPage();
       pageNum++;
@@ -7845,7 +7862,7 @@ async function downloadAcknowledgedPDF() {
   doc.setDrawColor(...BRDR); doc.setLineWidth(0.3);
   doc.line(ML, ph-10, pw-MR, ph-10);
   doc.setFont('helvetica','normal'); doc.setFontSize(6); doc.setTextColor(...MUTED);
-  doc.text('MRV Platform — Confidential. For expense clearing only.', ML, ph-4);
+  doc.text('FACILI — Confidential. For expense clearing only.', ML, ph-4);
   doc.text(acked.length+' of '+paid.length+' requests acknowledged.', pw/2, ph-4, {align:'center'});
   doc.text('Page '+pageNum, pw-MR, ph-4, {align:'right'});
 
@@ -7874,7 +7891,7 @@ async function downloadRequestsPDF() {
   doc.setFont('helvetica','bold');
   doc.setFontSize(14);
   doc.setTextColor(...WHITE);
-  doc.text('MRV Money-In / Money-Out Platform', 14, 8.5);
+  doc.text('FACILI', 14, 8.5);
   doc.setFont('helvetica','normal');
   doc.setFontSize(8);
   doc.setTextColor(200, 230, 220);
@@ -8063,9 +8080,9 @@ async function downloadRequestsPDF() {
   doc.setFont('helvetica','normal');
   doc.setFontSize(7);
   doc.setTextColor(...MUTED);
-  doc.text('MRV Platform -- Confidential Payment Report', 14, footerY);
+  doc.text('FACILI -- Confidential Payment Report', 14, footerY);
   doc.text(`Page 1 of ${doc.getNumberOfPages()}`, pw-14, footerY, {align:'right'});
-  doc.text('Signatures are digitally applied via the MRV Platform and constitute authorised approval.', pw/2, footerY, {align:'center'});
+  doc.text('Signatures are digitally applied via FACILI and constitute authorised approval.', pw/2, footerY, {align:'center'});
 
   doc.save(`MRV_Payment_Requests_${new Date().toISOString().slice(0,10)}.pdf`);
   toast('PDF downloaded OK');
@@ -10949,7 +10966,7 @@ function showReceipt(ref, amount, signer) {
 
   document.getElementById('receiptBody').innerHTML =
     '<div style="text-align:center;margin-bottom:20px">'
-      + '<div style="font-size:22px;font-weight:700;color:var(--ink);font-family:DM Serif Display,serif;letter-spacing:-.3px">MRV Platform</div>'
+      + '<div style="font-size:22px;font-weight:700;color:var(--ink);font-family:DM Serif Display,serif;letter-spacing:-.3px">FACILI</div>'
       + '<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-top:2px">Payment Receipt</div>'
     + '</div>'
     + '<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden">'
@@ -10986,7 +11003,7 @@ function showReceipt(ref, amount, signer) {
       + approverBlock
       + ackBlock
     + '</div>'
-    + '<div style="margin-top:12px;font-size:11px;color:var(--muted);text-align:center">System-generated receipt &mdash; MRV Platform audit trail</div>';
+    + '<div style="margin-top:12px;font-size:11px;color:var(--muted);text-align:center">System-generated receipt &mdash; FACILI audit trail</div>';
 
   openModal('receiptModal');
 }
@@ -12042,8 +12059,6 @@ function _rebuildRequestsTableNow() {
   // ── Tab 3: Paid ──
   var bp_el = document.getElementById('bodyPaid');
   if (bp_el) {
-    try { if (window._pageState) delete window._pageState['bodyPaid']; } catch (e) {}
-    try { if (typeof _pageState !== 'undefined' && _pageState) delete _pageState['bodyPaid']; } catch (e) {}
     if (paid.length === 0) {
       bp_el.innerHTML = '<tr><td colspan="13" style="padding:24px;text-align:center;color:var(--muted)">No paid requests yet</td></tr>';
     } else {
@@ -15190,7 +15205,7 @@ function exportToExcel(type) {
                                .reduce(function(s,r){ return s+(parseFloat(r.amount)||0); }, 0);
     var pending = requestsStore.filter(function(r){ return r.status==='Approved'; }).length;
     var sdata = [
-      ['MRV Platform Export','','Generated:', new Date().toLocaleString('en-GB')],
+      ['FACILI Export','','Generated:', new Date().toLocaleString('en-GB')],
       [],
       ['Summary',''],
       ['Total Budget',total],
@@ -15272,19 +15287,20 @@ function paginateTable(tbodyId, pageSize) {
   }
 
   var prev = _pageState[tbodyId] || {};
+  // Whatever the user has typed/selected on screen wins — a data refresh must never drop a filter
+  var inp = document.getElementById('filter-' + tbodyId);
+  var sel = document.getElementById('statusfilter-' + tbodyId);
+  var prj = document.getElementById('projectfilter-' + tbodyId);
+  var psz = document.getElementById('pagesize-' + tbodyId);
+  if (prev.pageSize) pageSize = prev.pageSize;
   _pageState[tbodyId] = {
     page: prev.page || 1,
     pageSize: pageSize,
     allRows: rows,
-    filter: prev.filter || '',
-    statusFilter: prev.statusFilter || ''
+    filter: inp ? inp.value : (prev.filter || ''),
+    statusFilter: sel ? sel.value : (prev.statusFilter || ''),
+    projectFilter: prj ? (prj.value || prev.projectFilter || '') : (prev.projectFilter || '')
   };
-  // restore filter input value if present
-  var inp = document.getElementById('filter-' + tbodyId);
-  if (inp && prev.filter) inp.value = prev.filter;
-  var sel = document.getElementById('statusfilter-' + tbodyId);
-  if (sel && prev.statusFilter) sel.value = prev.statusFilter;
-  var psz = document.getElementById('pagesize-' + tbodyId);
   if (psz) psz.value = String(pageSize);
 
   applyPageFilter(tbodyId);
@@ -15314,10 +15330,11 @@ function applyPageFilter(tbodyId) {
   var totalFiltered = filtered.length;
   var totalAll = state.allRows.length;
   var pages = Math.max(1, Math.ceil(totalFiltered / state.pageSize) || 1);
-  if (state.page > pages) state.page = pages;
-  if (state.page < 1) state.page = 1;
+  // Keep the page the user chose; only *display* the last page if rows shrank for a moment
+  if (!(state.page >= 1)) state.page = 1;
+  var pg = Math.min(state.page, pages);
 
-  var start = (state.page - 1) * state.pageSize;
+  var start = (pg - 1) * state.pageSize;
   var end = start + state.pageSize;
 
   // Hide all, show page slice
@@ -15340,7 +15357,7 @@ function applyPageFilter(tbodyId) {
     emptyEl.style.display = 'none';
   }
 
-  renderPaginationBar(tbodyId, state.page, pages, totalFiltered, totalAll);
+  renderPaginationBar(tbodyId, pg, pages, totalFiltered, totalAll);
 }
 
 function renderPaginationBar(tbodyId, page, pages, totalFiltered, totalAll) {
@@ -15413,6 +15430,7 @@ function goPage(tbodyId, page) {
   var pages = Math.max(1, Math.ceil(filtered.length / state.pageSize));
   state.page = Math.max(1, Math.min(page, pages));
   applyPageFilter(tbodyId);
+  try { var tb = document.getElementById(tbodyId); var sc = tb && tb.closest('.table-scroll'); if (sc) sc.scrollTop = 0; } catch (e) {}
 }
 
 function changePageSize(tbodyId, size) {
@@ -15448,7 +15466,18 @@ function addTableFilter(tbodyId, placeholder, options) {
   if (!card) return;
   var filterId = 'filter-' + tbodyId;
   if (document.getElementById(filterId)) {
-    // already present — just refresh pagination binding
+    // already present — keep it, but make the status choices match this view
+    var ss = document.getElementById('statusfilter-' + tbodyId);
+    if (ss && options.statusOptions) {
+      var want = options.statusOptions.join('|');
+      if (ss.getAttribute('data-opts') !== want) {
+        var keep = ss.value;
+        ss.innerHTML = '<option value="">All statuses</option>' + options.statusOptions.map(function(o){ return '<option value="'+o+'">'+o+'</option>'; }).join('');
+        ss.value = options.statusOptions.indexOf(keep) !== -1 ? keep : '';
+        ss.setAttribute('data-opts', want);
+        if (_pageState[tbodyId]) _pageState[tbodyId].statusFilter = ss.value;
+      }
+    }
     return;
   }
 
@@ -15465,7 +15494,7 @@ function addTableFilter(tbodyId, placeholder, options) {
 
   // Optional status filter
   if (options.statusOptions && options.statusOptions.length) {
-    html += '<select class="tbl-select" id="statusfilter-'+tbodyId+'" data-tid="'+tbodyId+'" onchange="filterTableStatus(this.dataset.tid,this.value)">'
+    html += '<select class="tbl-select" id="statusfilter-'+tbodyId+'" data-opts="'+options.statusOptions.join('|')+'" data-tid="'+tbodyId+'" onchange="filterTableStatus(this.dataset.tid,this.value)">'
       + '<option value="">All statuses</option>';
     options.statusOptions.forEach(function(s) {
       html += '<option value="'+s+'">'+s+'</option>';
@@ -15565,6 +15594,9 @@ function refreshProjectFilterOptions(tbodyId) {
   var names = Object.keys(projects).sort();
   sel.innerHTML = '<option value="">All projects</option>' +
     names.map(function(p){ return '<option value="'+p.replace(/"/g,'&quot;')+'">'+p.replace(/</g,'&lt;')+'</option>'; }).join('');
+  if (cur && names.indexOf(cur) === -1) {
+    sel.insertAdjacentHTML('beforeend', '<option value="'+cur.replace(/"/g,'&quot;')+'">'+cur.replace(/</g,'&lt;')+'</option>');
+  }
   if (cur) sel.value = cur;
 }
 
@@ -15702,10 +15734,8 @@ function buildSidebar() {
 
   var brandHtml =
     '<div class="aside-brand">'
-    + '<div class="aside-brand-icon">MR</div>'
     + '<div class="aside-brand-text">'
-    +   '<div class="aside-brand-name">MRV Platform</div>'
-    +   '<div class="aside-brand-sub">Enterprise Portal</div>'
+    +   '<div class="aside-brand-name">FACILI</div>'
     + '</div></div>';
 
   var uname = (currentUser && (currentUser.name || currentUser.email)) || '';
