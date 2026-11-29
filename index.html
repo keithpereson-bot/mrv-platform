@@ -4366,6 +4366,22 @@ body .dash-yaxis.is-scrolled { box-shadow:6px 0 8px -6px rgba(15,23,42,.25); }
   body .dash-chart-tools > .dash-sort { flex:1 1 auto; height:38px; font-size:14px; }
   body .dash-showall { height:38px; }
 }
+
+/* Per-request justifications */
+.jus-card { border:1px solid #E2E8F0; border-radius:12px; padding:12px 14px; margin-bottom:12px; background:#fff; }
+.jus-card-h { display:flex; justify-content:space-between; gap:12px; margin-bottom:8px; }
+.jus-ref { font-family:ui-monospace,monospace; font-size:12px; font-weight:600; color:#1E4DB7; }
+.jus-meta { font-size:13px; color:#334155; margin-top:2px; }
+.jus-amt { font-weight:700; font-size:14px; white-space:nowrap; }
+.jus-due { font-size:11.5px; color:#B42318; white-space:nowrap; }
+.jus-card label { display:block; font-size:12.5px; font-weight:600; color:#0F172A; margin-bottom:5px; }
+.jus-card textarea { width:100%; box-sizing:border-box; border:1px solid #CBD5E1; border-radius:8px; padding:8px 10px; font-size:14px; font-family:inherit; resize:vertical; }
+.jus-card textarea:focus { outline:none; border-color:#1E4DB7; box-shadow:0 0 0 3px rgba(30,77,183,.15); }
+.jus-count { font-size:12.5px; color:#475569; }
+#justifyFoot { display:flex; align-items:center; gap:8px; }
+.jus-note { margin-top:4px; padding:5px 8px; background:#F8FAFC; border-left:3px solid #94A3B8; border-radius:4px; color:#334155; }
+.req-tab-badge.is-alert { background:#D13438 !important; color:#fff !important; }
+@media (max-width:768px) { .jus-card textarea { font-size:16px; } .jus-card-h { flex-direction:column; } .jus-card-h > div:last-child { text-align:left !important; } }
 </style>
 </head>
 <body>
@@ -5438,11 +5454,21 @@ body .dash-yaxis.is-scrolled { box-shadow:6px 0 8px -6px rgba(15,23,42,.25); }
         <div class="req-tab-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></div>
         <div><div class="req-tab-title">Rejected</div></div><span class="req-tab-badge" id="mcount-rejected">0</span>
       </button>
+      <button type="button" class="req-tab" id="mfilt-justif" onclick="filterHistory('justif')">
+        <div class="req-tab-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+        <div><div class="req-tab-title">Justifications</div></div><span class="req-tab-badge" id="mcount-justif">0</span>
+      </button>
     </div>
     <div class="view-body">
     <div id="govBanner"></div>
     <div id="historyStats" class="stats" style="grid-template-columns:repeat(4,1fr)"></div>
-    <div class="card">
+    <div class="card" id="mineJusCard" style="display:none">
+      <div class="card-header"><div class="card-title">My justifications</div><span class="badge badge-gray" id="mineJusCount"></span></div>
+      <div class="card-body" style="padding:0"><div class="table-scroll"><table id="tblMineJus"><thead><tr>
+        <th>Request</th><th>Project</th><th>Client SN</th><th>Amount</th><th>My reason</th><th>Submitted</th><th>Status</th><th>Reviewed by</th>
+      </tr></thead><tbody id="bodyMineJus"></tbody></table></div></div>
+    </div>
+    <div class="card" id="mineMainCard">
       <div class="card-header" style="flex-wrap:wrap;gap:8px">
         <div class="card-title">Submissions</div>
         <div class="flex gap-2" style="align-items:center;flex-wrap:wrap">
@@ -14224,43 +14250,110 @@ function openJustifyModal(st) {
       + ' facilitation(s) is waiting for approval. You can start a new request once it has been reviewed.</div>';
     foot.innerHTML = '<button class="btn btn-ghost" onclick="closeModal(\'justifyModal\')">Close</button>';
   } else {
-    var rows = _justifyUnits.map(function(u) {
-      return '<tr><td style="font-family:ui-monospace,monospace;font-size:11.5px">' + govEsc_(u.refs.join(' + ')) + '</td>'
-        + '<td>' + govEsc_(u.project) + '</td><td>' + govEsc_(u.clientSN) + '</td>'
-        + '<td class="currency">' + fmt(u.amount) + '</td>'
-        + '<td style="font-size:12px;color:var(--danger)">' + (u.dueAt ? fmtDateTime_(new Date(u.dueAt).toISOString()) : '—') + '</td></tr>';
+    // One justification per request (Client SN) — the reasons differ from client to client
+    var cards = _justifyUnits.map(function(u, i) {
+      return '<div class="jus-card">'
+        + '<div class="jus-card-h"><div><div class="jus-ref">' + govEsc_(u.refs.join(' + ')) + '</div>'
+        + '<div class="jus-meta">' + govEsc_(u.project) + ' · Client SN <strong>' + govEsc_(u.clientSN || '—') + '</strong></div></div>'
+        + '<div style="text-align:right"><div class="jus-amt">' + cur + ' ' + fmt(u.amount) + '</div>'
+        + '<div class="jus-due">KOBO was due ' + (u.dueAt ? govEsc_(fmtDateTime_(new Date(u.dueAt).toISOString())) : '—') + '</div></div></div>'
+        + '<label for="justifyReason-' + i + '">Why was the survey for Client SN ' + govEsc_(u.clientSN || '') + ' not submitted? <span class="rq-req">*</span></label>'
+        + '<textarea id="justifyReason-' + i + '" class="jus-text" data-i="' + i + '" rows="3" placeholder="e.g. client relocated on 12 Nov, phone off — include dates"></textarea></div>';
     }).join('');
-    body.innerHTML = '<div class="alert alert-warn" style="margin-bottom:12px">Your account is flagged: these paid facilitations have no KOBO survey submitted within '
-      + ((govStore.koboConfig || {}).windowHours || 24) + ' hours. Explain why before starting a new request. '
-      + 'If the justification is rejected, the amount is recovered from your final stipend.</div>'
-      + '<div class="table-scroll" style="margin-bottom:12px"><table><thead><tr><th>Request</th><th>Project</th><th>Client SN</th><th>Amount</th><th>KOBO was due</th></tr></thead><tbody>'
-      + rows + '</tbody></table></div>'
-      + '<div class="form-group"><label>Justification <span class="rq-req">*</span></label>'
-      + '<textarea id="justifyReason" rows="4" placeholder="Why was the survey not submitted? (e.g. client relocated, network outage — include dates)"></textarea></div>';
-    foot.innerHTML = '<button class="btn btn-ghost" onclick="closeModal(\'justifyModal\')">Cancel</button>'
-      + '<button class="btn btn-primary" onclick="submitJustification()">Submit justification</button>';
+    body.innerHTML = '<div class="alert alert-warn" style="margin-bottom:12px"><div>Your account is flagged: ' + _justifyUnits.length + ' paid request'
+      + (_justifyUnits.length === 1 ? ' has' : 's have') + ' no KOBO survey within ' + ((govStore.koboConfig || {}).windowHours || 24) + ' hours. '
+      + 'Give a separate reason for <strong>each</strong> request below. Each one is approved or rejected on its own; '
+      + 'a rejected one is recovered from your final stipend.</div></div>' + cards;
+    foot.innerHTML = '<span class="jus-count" id="jusCount"></span><span style="flex:1"></span>'
+      + '<button class="btn btn-ghost" onclick="closeModal(\'justifyModal\')">Cancel</button>'
+      + '<button class="btn btn-primary" id="jusSubmitBtn" onclick="submitJustification()">Submit justifications</button>';
+    var upd = function() {
+      var n = 0; document.querySelectorAll('#justifyBody .jus-text').forEach(function(t) { if (t.value.trim().length >= 10) n++; });
+      var c = document.getElementById('jusCount'); if (c) c.textContent = n + ' of ' + _justifyUnits.length + ' ready';
+      var b = document.getElementById('jusSubmitBtn'); if (b) { b.disabled = !n; b.textContent = n && n < _justifyUnits.length ? 'Submit ' + n + ' justification' + (n === 1 ? '' : 's') : 'Submit justifications'; }
+    };
+    setTimeout(function() { document.querySelectorAll('#justifyBody .jus-text').forEach(function(t) { t.addEventListener('input', upd); }); upd(); }, 0);
   }
   openModal('justifyModal');
 }
 
 function submitJustification() {
-  var reason = String((document.getElementById('justifyReason') || {}).value || '').trim();
-  if (reason.length < 10) { toast('Please give a fuller justification', 'warn'); return; }
-  var refs = [];
-  _justifyUnits.forEach(function(u) { refs = refs.concat(u.refs); });
-  if (!refs.length) { closeModal('justifyModal'); return; }
-  var id = 'JUS-' + Date.now().toString(36).toUpperCase() + '-' + Math.floor(Math.random() * 1000);
-  var amount = _justifyUnits.reduce(function(s, u) { return s + u.amount; }, 0);
-  govStore.justifications.push({
-    id: id, requester: currentUser.name || '', requesterEmail: String(currentUser.email || '').toLowerCase(),
-    refs: refs, clientSNs: _justifyUnits.map(function(u) { return u.clientSN; }).join(', '), amount: amount,
-    reason: reason, submittedAt: new Date().toISOString(), status: 'Pending'
+  var picks = [], short = 0;
+  _justifyUnits.forEach(function(u, i) {
+    var t = String((document.getElementById('justifyReason-' + i) || {}).value || '').trim();
+    if (!t) return;
+    if (t.length < 10) { short++; return; }
+    picks.push({ u: u, reason: t });
+  });
+  if (short) { toast('Give a fuller reason (10+ characters) for each request you fill in', 'warn'); return; }
+  if (!picks.length) { toast('Write a reason for at least one request', 'warn'); return; }
+  var now = new Date().toISOString();
+  picks.forEach(function(p, k) {
+    var id = 'JUS-' + Date.now().toString(36).toUpperCase() + '-' + k + Math.floor(Math.random() * 1000);
+    govStore.justifications.push({
+      id: id, requester: currentUser.name || '', requesterEmail: String(currentUser.email || '').toLowerCase(),
+      refs: p.u.refs.slice(), clientSNs: String(p.u.clientSN || ''), project: p.u.project, amount: p.u.amount,
+      reason: p.reason, submittedAt: now, status: 'Pending'
+    });
+    govQueue_({ action: 'submitJustification', id: id, email: currentUser.email || '', name: currentUser.name || '', refs: p.u.refs.slice(), reason: p.reason });
   });
   persistGovStore_();
-  govQueue_({ action: 'submitJustification', id: id, email: currentUser.email || '', name: currentUser.name || '', refs: refs, reason: reason });
   closeModal('justifyModal');
-  toast('Justification submitted — an approver will review it');
+  var left = _justifyUnits.length - picks.length;
+  toast(picks.length + ' justification' + (picks.length === 1 ? '' : 's') + ' submitted for review'
+    + (left ? ' · ' + left + ' request' + (left === 1 ? '' : 's') + ' still need' + (left === 1 ? 's' : '') + ' a reason' : '') + ' · track them in My Submissions → Justifications');
   govRefreshUi_();
+}
+
+// ---------- Requester: status of my justifications ----------
+function myJustifications_() {
+  var me = String((currentUser && currentUser.email) || '').toLowerCase(), nm = String((currentUser && currentUser.name) || '').trim().toLowerCase();
+  var byRef = {}; (requestsStore || []).forEach(function(r) { if (r && r.ref) byRef[String(r.ref)] = r; });
+  return (govStore.justifications || []).filter(function(j) {
+    var em = String(j.requesterEmail || j.email || '').toLowerCase();
+    return em ? em === me : (nm && String(j.requester || '').trim().toLowerCase() === nm);
+  }).map(function(j) {
+    var refs = j.refs; if (typeof refs === 'string') { try { refs = JSON.parse(refs); } catch (e) { refs = String(refs).split(/[\s,]+/); } }
+    refs = (refs || []).filter(Boolean);
+    var r0 = byRef[refs[0]] || {};
+    var amt = parseFloat(j.amount);
+    if (!(amt > 0)) amt = refs.reduce(function(s, x) { return s + (parseFloat((byRef[x] || {}).amount) || 0); }, 0);
+    return { id: j.id, refs: refs, project: j.project || r0.project || '', clientSN: j.clientSNs || r0.clientSN || '', amount: amt,
+      reason: j.reason || '', submittedAt: j.submittedAt, status: String(j.status || 'Pending'), reviewedBy: j.reviewedBy || '', reviewedAt: j.reviewedAt || '', reviewNote: j.reviewNote || '' };
+  }).sort(function(a, b) { return String(b.submittedAt || '').localeCompare(String(a.submittedAt || '')); });
+}
+function jusStatusBadge_(st) {
+  st = String(st || '').toLowerCase();
+  if (st === 'approved') return '<span class="badge badge-teal">Approved</span>';
+  if (st === 'rejected') return '<span class="badge badge-danger" title="Amount is recovered from your final stipend">Rejected · recover from stipend</span>';
+  return '<span class="badge badge-gold">Pending review</span>';
+}
+function renderMyJustifications_() {
+  var list = myJustifications_();
+  var body = document.getElementById('bodyMineJus'); if (!body) return;
+  var cur = getDefaultCurrency();
+  var cnt = document.getElementById('mineJusCount');
+  var pend = list.filter(function(j) { return !/approved|rejected/i.test(j.status); }).length;
+  if (cnt) cnt.textContent = list.length + ' justification' + (list.length === 1 ? '' : 's') + (pend ? ' · ' + pend + ' pending' : '');
+  body.innerHTML = list.length ? list.map(function(j) {
+    return '<tr data-project="' + govEsc_(j.project) + '" data-status="' + govEsc_(j.status) + '" data-sn="' + govEsc_(j.clientSN) + '" data-date-submitted="' + govEsc_(j.submittedAt || '') + '">'
+      + '<td style="font-family:ui-monospace,monospace;font-size:11.5px;font-weight:600;color:#1E4DB7">' + govEsc_(j.refs.join(' + ')) + '</td>'
+      + '<td>' + govEsc_(j.project) + '</td><td>' + govEsc_(j.clientSN || '—') + '</td>'
+      + '<td class="currency" style="white-space:nowrap">' + cur + ' ' + fmt(j.amount) + '</td>'
+      + '<td style="white-space:normal;max-width:300px;font-size:12.5px">' + govEsc_(j.reason) + '</td>'
+      + '<td style="font-size:12px;white-space:nowrap">' + govEsc_(fmtDateTime_(j.submittedAt)) + '</td>'
+      + '<td>' + jusStatusBadge_(j.status) + '</td>'
+      + '<td style="font-size:12px;white-space:normal;max-width:240px">' + (j.reviewedBy || j.reviewedAt
+          ? '<div style="font-weight:500">' + govEsc_(j.reviewedBy || '—') + '</div><div style="font-size:10.5px;color:var(--muted)">' + govEsc_(fmtDateTime_(j.reviewedAt)) + '</div>'
+            + (j.reviewNote ? '<div class="jus-note">' + govEsc_(j.reviewNote) + '</div>' : '')
+          : '<span style="color:var(--muted)">Not reviewed yet</span>') + '</td></tr>';
+  }).join('') : '<tr><td colspan="8" style="padding:28px;text-align:center;color:var(--muted)">You have not submitted any justifications.</td></tr>';
+  try { enableSmartTable('bodyMineJus', { placeholder: 'Search justifications...', pageSize: 15, projectFilter: true, snDate: true,
+    statusOptions: ['Pending', 'Approved', 'Rejected'], dateBases: [['submitted', 'Submitted']] }); } catch (e) {}
+}
+function myJusCount_() {
+  var c = document.getElementById('mcount-justif');
+  if (c) { var l = myJustifications_(); c.textContent = String(l.length); c.classList.toggle('is-alert', l.some(function(j) { return /rejected/i.test(j.status); })); }
 }
 
 // ---------- Justification review (approver) ----------
@@ -14388,6 +14481,7 @@ function govExcessDecisionTag_(r) {
 function filterHistoryCountsOnly_() {
   var rc = document.getElementById('mcount-rejected');
   if (rc && typeof myRejectedRows_ === 'function') rc.textContent = String(myRejectedRows_().length);
+  try { myJusCount_(); } catch (e) {}
 }
 function renderGovTabs_() {
   var canAct = govCanApprove_();
@@ -14447,10 +14541,18 @@ function renderGovBanner_() {
   if (st.loss.length) {
     el.innerHTML = '<div class="alert alert-warn" style="justify-content:space-between;align-items:center">'
       + '<span><strong>Account flagged:</strong> ' + st.loss.length + ' paid facilitation(s) have no KOBO survey after '
-      + ((govStore.koboConfig || {}).windowHours || 24) + 'h. New requests are blocked until you justify them.</span>'
-      + '<button class="btn btn-primary btn-sm" onclick="openJustifyModal()">Justify now</button></div>';
+      + ((govStore.koboConfig || {}).windowHours || 24) + 'h. New requests are blocked until you justify each one.'
+      + (st.review.length ? ' ' + st.review.length + ' other justification(s) are waiting for review.' : '') + '</span>'
+      + '<span style="display:flex;gap:6px">' + (st.review.length ? '<button class="btn btn-ghost btn-sm" onclick="filterHistory(\'justif\')">View status</button>' : '')
+      + '<button class="btn btn-primary btn-sm" onclick="openJustifyModal()">Justify now</button></span></div>';
   } else if (st.review.length) {
-    el.innerHTML = '<div class="alert alert-info">Your justification is under review. New requests unlock once an approver decides.</div>';
+    var cur = getDefaultCurrency();
+    el.innerHTML = '<div class="alert alert-info" style="justify-content:space-between;align-items:flex-start;gap:10px"><div><strong>'
+      + st.review.length + ' justification' + (st.review.length === 1 ? ' is' : 's are') + ' waiting for review.</strong> New requests unlock once each one is decided.'
+      + '<ul style="margin:6px 0 0 18px;padding:0">' + st.review.slice(0, 5).map(function(u) {
+          return '<li>Client SN <strong>' + govEsc_(u.clientSN) + '</strong> (' + govEsc_(u.project) + ') · ' + cur + ' ' + fmt(u.amount) + ' · <span class="badge badge-gold">Pending review</span></li>';
+        }).join('') + '</ul>' + (st.review.length > 5 ? '<div>+' + (st.review.length - 5) + ' more</div>' : '') + '</div>'
+      + '<button class="btn btn-ghost btn-sm" onclick="filterHistory(\'justif\')">View status</button></div>';
   } else {
     var due = (st.roi ? st.roi.units : []).filter(function(u) {
       if (u.state !== 'pending' || !u.dueAt) return false;
@@ -15458,13 +15560,18 @@ function filterHistory(filter) {
   try { if (filter !== 'rejected') ['bodyMine', 'historyBody'].forEach(function(t) { tblEnsureBasis_(t, false); }); } catch (e) {}
 
   // Update filter button styles (legacy history view + mine tab)
-  ['all','draft','approved','paid','rejected'].forEach(function(f) {
+  ['all','draft','approved','paid','rejected','justif'].forEach(function(f) {
     var btn = document.getElementById('hfilt-'+f);
     if (btn) btn.className = filter === f ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm';
     var mbtn = document.getElementById('mfilt-'+f);
     if (mbtn) mbtn.classList.toggle('active', filter === f);
   });
 
+  var jc = document.getElementById('mineJusCard'), mc = document.getElementById('mineMainCard');
+  try { myJusCount_(); } catch (e) {}
+  if (jc) jc.style.display = filter === 'justif' ? '' : 'none';
+  if (mc) mc.style.display = filter === 'justif' ? 'none' : '';
+  if (filter === 'justif') { renderMyJustifications_(); return; }
   var myRejects = myRejectedRows_();
   var rc = document.getElementById('mcount-rejected'); if (rc) rc.textContent = String(myRejects.length);
   var thD = document.getElementById('mineThDetails'), thA = document.getElementById('mineThApproved');
