@@ -10065,10 +10065,15 @@ function _updateReqFooter(vals) {
   });
   var btn = document.getElementById('submitReqBtn');
   if (btn) {
-    var ok = active > 0 && ready === active && !_reqSubmitting;
+    // Any complete request can go — incomplete ones stay here as drafts
+    var ok = ready > 0 && !_reqSubmitting;
     btn.disabled = !ok;
     btn.style.opacity = ok ? '1' : '.5';
-    if (!_reqSubmitting) btn.textContent = active > 1 ? 'Submit all (' + active + ')' : 'Submit request';
+    if (!_reqSubmitting) {
+      btn.textContent = (ready > 0 && ready < active) ? 'Submit ' + ready + ' ready'
+        : (active > 1 ? 'Submit all (' + active + ')' : 'Submit request');
+    }
+    btn.title = (ready > 0 && ready < active) ? (active - ready) + ' incomplete request' + (active - ready === 1 ? '' : 's') + ' will stay here as a draft' : '';
   }
   var sum = document.getElementById('rqFooterSum');
   if (sum) {
@@ -10354,10 +10359,9 @@ async function submitAllRequests() {
 
   var vals = _validateAllReqForms();
   var offIdx = activeIdx.filter(function(i){ return vals[i].formOff; });
-  if (offIdx.length) {
+  if (offIdx.length && !activeIdx.some(function(i){ return vals[i].ok; })) {
     _reqForms.forEach(function(f, i){ f.collapsed = (i !== offIdx[0]) && !_isBlankForm(f); });
     _renderReqForms();
-    if (btn) btn.textContent = 'Submit request';
     toast('Not submitted — the admin has turned off the "' + _reqForms[offIdx[0]].category + '" form for your role', 'warn');
     return;
   }
@@ -10372,12 +10376,16 @@ async function submitAllRequests() {
     bad = activeIdx.find(function(i){ return !vals[i].ok; });
     _refreshClientPickers();
   }
-  if (bad != null) {
+  // Submit every complete request; incomplete ones stay in the form as drafts
+  var readyIdx = activeIdx.filter(function(i){ return vals[i].ok; });
+  var leftIdx = activeIdx.filter(function(i){ return !vals[i].ok; });
+  if (!readyIdx.length) {
     _reqForms.forEach(function(f, i){ f.collapsed = (i !== bad) && !_isBlankForm(f); });
     _renderReqForms();
     toast('Request ' + (bad + 1) + ': ' + (vals[bad].errs[0] || 'incomplete'));
     return;
   }
+  activeIdx = readyIdx;
 
   var name = String(currentUser.name || '').trim();
   var today = nowStamp_();   // request date + exact time
@@ -10438,9 +10446,16 @@ async function submitAllRequests() {
   try { persistDeletedToStorage(); } catch(e) {}
   persistRequestsToStorage();
 
-  _reqForms = [];
-  try { localStorage.removeItem(reqDraftKey()); } catch(e) {}
-  closeModal('requestModal');
+  var leftovers = leftIdx.map(function(i){ return _reqForms[i]; });
+  if (leftovers.length) {
+    // Keep the unfinished ones open (and saved) so the requester can complete them
+    _reqForms = leftovers;
+    _reqForms.forEach(function(f, j){ f.collapsed = j !== 0; });
+  } else {
+    _reqForms = [];
+    try { localStorage.removeItem(reqDraftKey()); } catch(e) {}
+    closeModal('requestModal');
+  }
 
   try {
     ['bodyDrafts','bodyQueue','bodyPaid'].forEach(function(tid) {
@@ -10476,9 +10491,12 @@ async function submitAllRequests() {
     toast('Saved in this session only — device storage full. Keep this tab open until sync succeeds.', 'warn');
   }
   try { renderHistory(); } catch (eH) {}
+  if (leftovers.length) {
+    try { _renderReqForms(); saveRequestFormDraft(); } catch (eL) {}
+  }
   toast((activeIdx.length === 1 ? 'Request submitted (' + created.join(' + ') + ')' : activeIdx.length + ' requests submitted (' + created[0] + '–' + created[created.length - 1] + ')')
     + (anyExcess ? ' (excess noted)' : '') + (window._gas404Until ? ' · Sheets offline (local only)' : '')
-    + ' · see My Submissions');
+    + (leftovers.length ? ' · ' + leftovers.length + ' incomplete request' + (leftovers.length === 1 ? '' : 's') + ' kept here to finish' : ' · see My Submissions'));
   backgroundPush({ fast: true, skipActuals: true, dirtyOnly: true, immediate: true });
   setTimeout(function() {
     try { backgroundPush({ fast: true, skipActuals: true, dirtyOnly: false, recover: true, immediate: true }); } catch (e2) {}
