@@ -6660,7 +6660,9 @@ function renderDashboard() {
 var _dashF = (function() {
   var f = {};
   try { f = JSON.parse(localStorage.getItem('mrv_dash_f') || '{}') || {}; } catch (e) {}
-  return { project: f.project || '', country: f.country || '', month: f.month || '' };   // Client SN / dates live on Field Requests & My Submissions
+  var out = { project: f.project || '', country: f.country || '', month: f.month || '' };   // Client SN / dates live on Field Requests & My Submissions
+  out._order = (f._order || []).filter(function(k) { return out[k]; });
+  return out;
 })();
 function dashFilterActive_() { return !!(_dashF.project || _dashF.country || _dashF.month); }
 function dashMonthKey_(l) { return (String(l.month || '').trim() + ' ' + String(l.year || '').trim()).trim(); }
@@ -6750,11 +6752,26 @@ function dashFillFilterOptions_() {
     el.value = cur || '';
   };
   var uniq = function(arr) { var o = {}; arr.forEach(function(v) { if (v) o[v] = 1; }); return Object.keys(o); };
-  var projects = uniq(BL.filter(function(l) { return !_dashF.country || String(l.country || '') === _dashF.country; }).map(function(l) { return l.project; })
-    .concat((requestsStore || []).map(function(r) { return r.project; }))).sort();
-  var countries = uniq(BL.map(function(l) { return String(l.country || '').trim(); })).sort();
+  // Cascading: each list only offers values that exist together with the other selections
+  // A filter is narrowed only by filters picked BEFORE it (the first one picked keeps its full list);
+  // a filter not yet picked is narrowed by everything picked so far.
+  var order = (_dashF._order || []).filter(function(k) { return _dashF[k]; });
+  var narrowedBy = function(key) {
+    var i = order.indexOf(key);
+    return i === -1 ? order : order.slice(0, i);
+  };
+  var match = function(l, key) {
+    var by = narrowedBy(key);
+    if (by.indexOf('project') !== -1 && l.project !== _dashF.project) return false;
+    if (by.indexOf('country') !== -1 && String(l.country || '').trim() !== _dashF.country) return false;
+    if (by.indexOf('month') !== -1 && dashMonthKey_(l) !== _dashF.month) return false;
+    return true;
+  };
+  var projects = uniq(BL.filter(function(l) { return match(l, 'project'); }).map(function(l) { return l.project; })
+    .concat(!narrowedBy('project').length ? (requestsStore || []).map(function(r) { return r.project; }) : [])).sort();
+  var countries = uniq(BL.filter(function(l) { return match(l, 'country'); }).map(function(l) { return String(l.country || '').trim(); })).sort();
   var MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
-  var months = uniq(BL.map(dashMonthKey_)).sort(function(a, b) {
+  var months = uniq(BL.filter(function(l) { return match(l, 'month'); }).map(dashMonthKey_)).sort(function(a, b) {
     var pa = a.split(' '), pb = b.split(' ');
     var ya = parseInt(pa[pa.length - 1], 10) || 0, yb = parseInt(pb[pb.length - 1], 10) || 0;
     var ma = MONTHS.indexOf(String(pa[0]).slice(0, 3).toLowerCase()), mb = MONTHS.indexOf(String(pb[0]).slice(0, 3).toLowerCase());
@@ -6768,10 +6785,25 @@ function dashFillFilterOptions_() {
 }
 function dashSetFilter_(k, v) {
   _dashF[k] = v || '';
-  if (k === 'country' && _dashF.project) {
-    var ok = (budgetLines || []).some(function(l) { return l.project === _dashF.project && (!v || String(l.country || '') === v); });
-    if (!ok) _dashF.project = '';
+  var ord = (_dashF._order || []).filter(function(x) { return x !== k && _dashF[x]; });
+  if (_dashF[k]) {
+    var at = (_dashF._order || []).indexOf(k);
+    // keep its place if it was already picked, otherwise it becomes the latest
+    if (at !== -1) { ord = (_dashF._order || []).filter(function(x) { return _dashF[x]; }); } else ord.push(k);
   }
+  _dashF._order = ord;
+  // Drop any other selection that no longer exists with the one just made (e.g. a project from another country)
+  var BL = budgetLines || [];
+  var fits = function(l, f) {
+    return (!f.project || l.project === f.project) && (!f.country || String(l.country || '').trim() === f.country) && (!f.month || dashMonthKey_(l) === f.month);
+  };
+  ['project', 'country', 'month'].filter(function(x) { return x !== k && _dashF[x]; }).forEach(function(x) {
+    var test = {}; test[k] = _dashF[k]; test[x] = _dashF[x];
+    var ok = BL.some(function(l) { return fits(l, test); })
+      || (x === 'project' && !BL.some(function(l) { return l.project === _dashF.project; }));   // request-only project: leave it
+    if (!ok) _dashF[x] = '';
+  });
+  _dashF._order = _dashF._order.filter(function(x) { return _dashF[x]; });
   try { localStorage.setItem('mrv_dash_f', JSON.stringify(_dashF)); } catch (e) {}
   renderDashboard();
 }
