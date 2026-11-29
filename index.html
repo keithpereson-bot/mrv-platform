@@ -4318,6 +4318,32 @@ body .dash-chart-empty { position:absolute; inset:0; display:flex; align-items:c
   body .dash-f select, body .dash-f input { height:42px; font-size:16px; }
   body .dash-f-clear { flex:1 1 100%; height:40px; }
 }
+
+/* Nearing budget exhaustion */
+body .dash-exh { display:flex; flex-direction:column; max-height:330px; overflow:auto; }
+body .dash-exh-row { display:block; width:100%; text-align:left; background:#fff; border:none; border-bottom:1px solid #F1F5F9; padding:11px 16px; cursor:pointer; font-family:inherit; color:#0F172A; }
+body .dash-exh-row:hover { background:#F8FAFC; }
+body .dash-exh-top { display:flex; justify-content:space-between; gap:10px; align-items:baseline; }
+body .dash-exh-name { font-weight:600; font-size:13.5px; }
+body .dash-exh-pct { font-weight:700; font-size:14px; }
+body .dash-exh-bar { height:7px; background:#EEF2F7; border-radius:4px; overflow:hidden; margin:6px 0 5px; }
+body .dash-exh-bar span { display:block; height:100%; border-radius:4px; background:#C19C00; }
+body .dash-exh-row.is-crit .dash-exh-bar span { background:#CA5010; }
+body .dash-exh-row.is-over .dash-exh-bar span { background:#D13438; }
+body .dash-exh-row.is-over .dash-exh-pct { color:#B42318; }
+body .dash-exh-meta { font-size:12px; color:#475569; }
+body .dash-exh-empty { padding:28px 16px; text-align:center; color:#64748B; font-size:13px; }
+/* Client SN + date filters on tables */
+body .table-filter-bar .tbl-sn { width:120px; min-width:0; }
+body .table-filter-bar .tbl-date-wrap { display:inline-flex; align-items:center; gap:5px; }
+body .table-filter-bar .tbl-date-wrap label { font-size:11.5px; color:#64748B; margin:0; font-weight:600; }
+body .table-filter-bar .tbl-date { width:140px; min-width:0; }
+body .table-filter-bar.has-extra .tbl-sn, body .table-filter-bar.has-extra .tbl-date { border-color:#1E4DB7 !important; }
+@media (max-width:768px) {
+  body .table-filter-bar .tbl-sn { flex:1 1 100%; width:auto; }
+  body .table-filter-bar .tbl-date-wrap { flex:1 1 calc(50% - 6px); }
+  body .table-filter-bar .tbl-date { flex:1; width:auto; font-size:16px; }
+}
 </style>
 </head>
 <body>
@@ -4442,22 +4468,18 @@ body .dash-chart-empty { position:absolute; inset:0; display:flex; align-items:c
         <div class="dash-f"><label for="dfProject">Project</label><select id="dfProject"><option value="">All projects</option></select></div>
         <div class="dash-f"><label for="dfCountry">Country</label><select id="dfCountry"><option value="">All countries</option></select></div>
         <div class="dash-f"><label for="dfMonth">Budget month</label><select id="dfMonth"><option value="">All months</option></select></div>
-        <div class="dash-f"><label for="dfSN">Client SN</label><input id="dfSN" type="search" inputmode="numeric" placeholder="Any" autocomplete="off"></div>
-        <div class="dash-f"><label for="dfFrom">From</label><input id="dfFrom" type="date"></div>
-        <div class="dash-f"><label for="dfTo">To</label><input id="dfTo" type="date"></div>
         <button type="button" class="btn btn-ghost btn-sm dash-f-clear" id="dfClear">Clear</button>
-        <div class="dash-f-note" id="dfNote"></div>
       </div>
       <div id="dashStats" class="stats"></div>
       <div id="dashGov"></div>
       <div class="dash-charts">
         <div class="card dash-chart-card dash-chart-wide">
-          <div class="card-header"><div class="card-title">Budget vs actuals by project</div><span class="badge badge-gray" id="dcBudgetSub"></span></div>
+          <div class="card-header"><div class="card-title">Budget, actuals &amp; variance by project</div><span class="badge badge-gray" id="dcBudgetSub"></span></div>
           <div class="card-body"><div class="dash-chart-box" id="dcBudgetBox"><canvas id="dcBudget"></canvas></div></div>
         </div>
         <div class="card dash-chart-card">
-          <div class="card-header"><div class="card-title">Variance by project</div><span class="badge badge-gray">Budget − actuals</span></div>
-          <div class="card-body"><div class="dash-chart-box" id="dcVarBox"><canvas id="dcVar"></canvas></div></div>
+          <div class="card-header"><div class="card-title">Nearing budget exhaustion</div><span class="badge badge-gray" id="dcExhSub">80%+ used</span></div>
+          <div class="card-body" style="padding:0"><div id="dcExh" class="dash-exh"></div></div>
         </div>
         <div class="card dash-chart-card">
           <div class="card-header"><div class="card-title">Client SN requests vs KOBO</div><span class="badge badge-gray" title="Paid Enumerator Field Transport &amp; Airtime, matched with KOBO by Client SN and payee number">Value by project</span></div>
@@ -6635,8 +6657,12 @@ function renderDashboard() {
 }
 
 // ── Dashboard filters (project, country, budget month, client SN, dates) ──
-var _dashF = (function() { try { return JSON.parse(localStorage.getItem('mrv_dash_f') || '{}') || {}; } catch (e) { return {}; } })();
-function dashFilterActive_() { return !!(_dashF.project || _dashF.country || _dashF.month || _dashF.sn || _dashF.from || _dashF.to); }
+var _dashF = (function() {
+  var f = {};
+  try { f = JSON.parse(localStorage.getItem('mrv_dash_f') || '{}') || {}; } catch (e) {}
+  return { project: f.project || '', country: f.country || '', month: f.month || '' };   // Client SN / dates live on Field Requests & My Submissions
+})();
+function dashFilterActive_() { return !!(_dashF.project || _dashF.country || _dashF.month); }
 function dashMonthKey_(l) { return (String(l.month || '').trim() + ' ' + String(l.year || '').trim()).trim(); }
 function dashPrfAmount_(p) {
   var lineSum = 0; (p.lines || []).forEach(function(ln) { lineSum += parseFloat(ln.amount) || 0; });
@@ -6738,12 +6764,7 @@ function dashFillFilterOptions_() {
   fill('dfProject', projects, 'All projects', _dashF.project);
   fill('dfCountry', countries, 'All countries', _dashF.country);
   fill('dfMonth', months, 'All months', _dashF.month);
-  var sn = document.getElementById('dfSN'); if (sn && document.activeElement !== sn) sn.value = _dashF.sn || '';
-  var fr = document.getElementById('dfFrom'); if (fr) fr.value = _dashF.from || '';
-  var to = document.getElementById('dfTo'); if (to) to.value = _dashF.to || '';
   var box = document.getElementById('dashFilters'); if (box) box.classList.toggle('is-filtered', dashFilterActive_());
-  var note = document.getElementById('dfNote');
-  if (note) note.textContent = (_dashF.sn || _dashF.from || _dashF.to) ? 'Budget figures follow project, country and month only' : '';
 }
 function dashSetFilter_(k, v) {
   _dashF[k] = v || '';
@@ -6762,9 +6783,6 @@ function dashSetFilter_(k, v) {
   };
   var go = function() {
     on('dfProject', 'change', 'project'); on('dfCountry', 'change', 'country'); on('dfMonth', 'change', 'month');
-    on('dfFrom', 'change', 'from'); on('dfTo', 'change', 'to');
-    var sn = document.getElementById('dfSN'), t = null;
-    if (sn) sn.addEventListener('input', function() { clearTimeout(t); t = setTimeout(function() { dashSetFilter_('sn', sn.value.trim()); }, 300); });
     var cl = document.getElementById('dfClear');
     if (cl) cl.addEventListener('click', function() { _dashF = {}; try { localStorage.removeItem('mrv_dash_f'); } catch (e) {} renderDashboard(); });
   };
@@ -6789,6 +6807,34 @@ function dashBoxHeight_(boxId, n, horizontal) {
   var b = document.getElementById(boxId);
   if (b) b.style.height = (horizontal ? Math.max(220, 34 * n + 60) : 300) + 'px';
 }
+var DASH_EXHAUST_PCT = 80;
+/** Projects that have used 80%+ of their budget (or gone over), most used first. */
+function renderDashExhaustion_(rows, cur) {
+  var el = document.getElementById('dcExh'); if (!el) return;
+  var list = rows.filter(function(r) { return r.budget > 0 ? (r.actual / r.budget * 100) >= DASH_EXHAUST_PCT : r.actual > 0; })
+    .map(function(r) { return { project: r.project, budget: r.budget, actual: r.actual, pct: r.budget > 0 ? r.actual / r.budget * 100 : Infinity }; })
+    .sort(function(a, b) { return b.pct - a.pct; });
+  var sub = document.getElementById('dcExhSub');
+  if (sub) sub.textContent = list.length ? list.length + ' project' + (list.length === 1 ? '' : 's') + ' · ' + DASH_EXHAUST_PCT + '%+ used' : DASH_EXHAUST_PCT + '%+ used';
+  if (!list.length) { el.innerHTML = '<div class="dash-exh-empty">No project has used ' + DASH_EXHAUST_PCT + '% of its budget yet.</div>'; return; }
+  el.innerHTML = list.map(function(r) {
+    var over = r.actual > r.budget, pct = isFinite(r.pct) ? Math.round(r.pct) : null;
+    var cls = over ? 'is-over' : (pct >= 95 ? 'is-crit' : 'is-warn');
+    var left = r.budget - r.actual;
+    return '<button type="button" class="dash-exh-row ' + cls + '" data-proj="' + kpiEsc_(r.project) + '" title="Filter the dashboard to this project">'
+      + '<div class="dash-exh-top"><span class="dash-exh-name">' + kpiEsc_(r.project) + '</span>'
+      + '<span class="dash-exh-pct">' + (pct == null ? 'No budget' : pct + '%') + '</span></div>'
+      + '<div class="dash-exh-bar"><span style="width:' + Math.min(100, pct == null ? 100 : pct) + '%"></span></div>'
+      + '<div class="dash-exh-meta">' + cur + ' ' + fmt(r.actual) + ' of ' + fmt(r.budget)
+      + ' · <strong>' + (over ? 'over by ' + cur + ' ' + fmt(-left) : cur + ' ' + fmt(left) + ' left') + '</strong></div></button>';
+  }).join('');
+}
+document.addEventListener('click', function(e) {
+  var b = e.target && e.target.closest && e.target.closest('.dash-exh-row[data-proj]');
+  if (!b) return;
+  var p = b.getAttribute('data-proj');
+  dashSetFilter_('project', _dashF.project === p ? '' : p);
+});
 function renderDashCharts_(C) {
   var cur = getDefaultCurrency();
   var by = {};
@@ -6819,15 +6865,26 @@ function renderDashCharts_(C) {
   var sub = document.getElementById('dcBudgetSub');
   if (sub) sub.textContent = rows.length + ' project' + (rows.length === 1 ? '' : 's') + (C.filtered ? ' · filtered' : '') + ' · tap a bar to filter';
   dashBoxHeight_('dcBudgetBox', labels.length * 1.4, horiz);
-  dashChart_('dcBudget', { type: 'bar', data: { labels: labels, datasets: [
-      { label: 'Budget', data: rows.map(function(r) { return r.budget; }), backgroundColor: '#1E4DB7', borderRadius: 4, maxBarThickness: 44, categoryPercentage: .5, barPercentage: .95 },
-      { label: 'Actuals', data: rows.map(function(r) { return r.actual; }), backgroundColor: '#8764B8', borderRadius: 4, maxBarThickness: 44, categoryPercentage: .5, barPercentage: .95 }] },
-    options: base({}) });
   var vr = rows.map(function(r) { return r.budget - r.actual; });
-  dashBoxHeight_('dcVarBox', labels.length, horiz);
-  dashChart_('dcVar', { type: 'bar', data: { labels: labels, datasets: [
-      { label: 'Variance', data: vr, backgroundColor: vr.map(function(v) { return v < 0 ? '#D13438' : '#107C10'; }), borderRadius: 4, maxBarThickness: 34 }] },
-    options: base({ plugins: { legend: { display: false }, tooltip: { callbacks: { label: function(c) { return ' ' + (c.raw < 0 ? 'Over budget by ' : 'Under budget by ') + money(Math.abs(c.raw)); } } } } }) });
+  var bOpts = base({});
+  bOpts.plugins.tooltip = { callbacks: { label: function(c) {
+    if (c.dataset.isVar) return ' Variance: ' + (c.raw < 0 ? 'over budget by ' : 'under budget by ') + money(Math.abs(c.raw));
+    return ' ' + c.dataset.label + ': ' + money(c.raw);
+  }, afterBody: function(items) {
+    var r = rows[items[0].dataIndex]; return r && r.budget ? 'Used: ' + Math.round(r.actual / r.budget * 100) + '%' : '';
+  } } };
+  bOpts.plugins.legend.labels.generateLabels = function(chart) {
+    return chart.data.datasets.map(function(ds, i) {
+      return { text: ds.label, fillStyle: ds.isVar ? '#107C10' : ds.backgroundColor, strokeStyle: 'transparent', datasetIndex: i, hidden: !chart.isDatasetVisible(i) };
+    });
+  };
+  var barStyle = { borderRadius: 4, maxBarThickness: 40, categoryPercentage: .66, barPercentage: .95 };
+  dashChart_('dcBudget', { type: 'bar', data: { labels: labels, datasets: [
+      Object.assign({ label: 'Budget', data: rows.map(function(r) { return r.budget; }), backgroundColor: '#1E4DB7' }, barStyle),
+      Object.assign({ label: 'Actuals', data: rows.map(function(r) { return r.actual; }), backgroundColor: '#8764B8' }, barStyle),
+      Object.assign({ label: 'Variance (red = over budget)', isVar: true, data: vr, backgroundColor: vr.map(function(v) { return v < 0 ? '#D13438' : '#107C10'; }) }, barStyle)] },
+    options: bOpts });
+  renderDashExhaustion_(rows, cur);
   var roi = C.roi();
   var kp = (roi.byProject || []).filter(function(p) { return p.paid.count; }).sort(function(a, b) { return b.paid.count - a.paid.count; });
   var kl = kp.map(function(p) { return p.project; });
@@ -6844,7 +6901,7 @@ function renderDashCharts_(C) {
       { label: 'No KOBO (overdue)', data: kp.map(function(p) { return p.loss.count; }), backgroundColor: '#D13438', borderRadius: 4, maxBarThickness: 30, categoryPercentage: .55, barPercentage: .95 }] },
     options: kb });
   // Empty states
-  [['dcBudgetBox', labels.length], ['dcVarBox', labels.length], ['dcKoboBox', kl.length]].forEach(function(x) {
+  [['dcBudgetBox', labels.length], ['dcKoboBox', kl.length]].forEach(function(x) {
     var b = document.getElementById(x[0]); if (!b) return;
     var e = b.querySelector('.dash-chart-empty');
     if (!x[1]) { if (!e) { e = document.createElement('div'); e.className = 'dash-chart-empty'; e.textContent = 'No data for these filters'; b.appendChild(e); } }
@@ -10874,6 +10931,8 @@ async function submitAllRequests() {
       if (st) st.value = '';
       var pf = document.getElementById('projectfilter-' + tid);
       if (pf) pf.value = '';
+      ['snfilter-', 'fromfilter-', 'tofilter-'].forEach(function(pfx) { var x = document.getElementById(pfx + tid); if (x) x.value = ''; });
+      if (_pageState && _pageState[tid]) { _pageState[tid].snFilter = ''; _pageState[tid].fromFilter = ''; _pageState[tid].toFilter = ''; }
     });
   } catch(e) {}
 
@@ -12520,11 +12579,11 @@ function _rebuildRequestsTableNow() {
   if (hv && hv.classList.contains('active')) renderHistory();
 
   // Smart tables: search + status filter + pagination
-  enableSmartTable('bodyDrafts', { placeholder:'Search requests...', pageSize:20, projectFilter:true,
+  enableSmartTable('bodyDrafts', { placeholder:'Search requests...', pageSize:20, projectFilter:true, snDate:true,
     statusOptions:['Draft','Pending'] });
-  enableSmartTable('bodyQueue',  { placeholder:'Search queue...', pageSize:20, projectFilter:true,
+  enableSmartTable('bodyQueue',  { placeholder:'Search queue...', pageSize:20, projectFilter:true, snDate:true,
     statusOptions:['Approved'] });
-  enableSmartTable('bodyPaid',   { placeholder:'Search paid requests...', pageSize:20, projectFilter:true,
+  enableSmartTable('bodyPaid',   { placeholder:'Search paid requests...', pageSize:20, projectFilter:true, snDate:true,
     statusOptions:['Paid'] });
   try { renderGovTabs_(); } catch (eGt) {}
 }
@@ -15150,7 +15209,7 @@ function renderMyRejected_(rows) {
   var mc = document.getElementById('mineCount');
   if (mc) mc.textContent = rows.length + ' rejected';
   var html = rows.length ? rows.map(function(r) {
-    return '<tr data-project="' + esc(r.project) + '" data-status="Rejected">'
+    return '<tr data-project="' + esc(r.project) + '" data-status="Rejected" data-sn="' + esc(r.clientSN || '') + '" data-date="' + esc(r.rejectedAt || r.date || '') + '">'
       + '<td style="font-family:ui-monospace,monospace;font-size:11.5px;font-weight:600;color:#1E4DB7">' + esc(r.refs.join(' + ')) + '</td>'
       + '<td style="font-weight:500">' + esc(r.project) + '</td>'
       + '<td>' + esc(r.clientName || '—') + (r.clientSN ? '<div style="font-size:10.5px;color:var(--muted)">SN ' + esc(r.clientSN) + '</div>' : '') + '</td>'
@@ -15169,7 +15228,7 @@ function renderMyRejected_(rows) {
     var el = document.getElementById(tid);
     if (!el) return;
     el.innerHTML = html;
-    try { enableSmartTable(tid, { placeholder: 'Search rejected requests...', pageSize: 15, projectFilter: true, statusOptions: ['Rejected'] }); } catch (e) {}
+    try { enableSmartTable(tid, { placeholder: 'Search rejected requests...', pageSize: 15, projectFilter: true, snDate: true, statusOptions: ['Rejected'] }); } catch (e) {}
   });
 }
 
@@ -15252,7 +15311,7 @@ function filterHistory(filter) {
       if (el) el.innerHTML = emptyHtml;
       try {
         enableSmartTable(tid, {
-          placeholder: 'Search submissions...', pageSize: 15, projectFilter: true,
+          placeholder: 'Search submissions...', pageSize: 15, projectFilter: true, snDate: true,
           statusOptions: ['Draft','Pending','Approved','Paid']
         });
       } catch (e) {}
@@ -15338,6 +15397,7 @@ function filterHistory(filter) {
         placeholder: 'Search submissions...',
         pageSize: 15,
         projectFilter: true,
+        snDate: true,
         statusOptions: ['Draft','Pending','Approved','Paid']
       });
     } catch (e) {}
@@ -15661,7 +15721,10 @@ function paginateTable(tbodyId, pageSize) {
     allRows: rows,
     filter: inp ? inp.value : (prev.filter || ''),
     statusFilter: sel ? sel.value : (prev.statusFilter || ''),
-    projectFilter: prj ? (prj.value || prev.projectFilter || '') : (prev.projectFilter || '')
+    projectFilter: prj ? (prj.value || prev.projectFilter || '') : (prev.projectFilter || ''),
+    snFilter: _tblVal('snfilter-' + tbodyId, prev.snFilter),
+    fromFilter: _tblVal('fromfilter-' + tbodyId, prev.fromFilter),
+    toFilter: _tblVal('tofilter-' + tbodyId, prev.toFilter)
   };
   if (psz) psz.value = String(pageSize);
 
@@ -15870,6 +15933,13 @@ function addTableFilter(tbodyId, placeholder, options) {
       + '<option value="">All projects</option></select>';
   }
 
+  // Optional Client SN + date range
+  if (options.snDate) {
+    html += '<input class="tbl-select tbl-sn" id="snfilter-'+tbodyId+'" data-tid="'+tbodyId+'" type="search" inputmode="numeric" placeholder="Client SN" autocomplete="off" oninput="filterTableExtra(this.dataset.tid)" title="Client SN">'
+      + '<span class="tbl-date-wrap"><label for="fromfilter-'+tbodyId+'">From</label><input class="tbl-select tbl-date" id="fromfilter-'+tbodyId+'" data-tid="'+tbodyId+'" type="date" onchange="filterTableExtra(this.dataset.tid)"></span>'
+      + '<span class="tbl-date-wrap"><label for="tofilter-'+tbodyId+'">To</label><input class="tbl-select tbl-date" id="tofilter-'+tbodyId+'" data-tid="'+tbodyId+'" type="date" onchange="filterTableExtra(this.dataset.tid)"></span>';
+  }
+
   html += '<button type="button" class="btn btn-ghost btn-sm" style="font-size:11.5px" data-tid="'+tbodyId+'" onclick="clearFilter(this.dataset.tid)">Clear</button>';
   bar.innerHTML = html;
 
@@ -15901,6 +15971,52 @@ function filterTableStatus(tbodyId, value) {
   applyPageFilter(tbodyId);
 }
 
+function _tblVal(id, fallback) { var el = document.getElementById(id); return el ? el.value.trim() : (fallback || ''); }
+function filterTableExtra(tbodyId) {
+  var state = _pageState[tbodyId];
+  if (!state) { paginateTable(tbodyId, 20); state = _pageState[tbodyId]; }
+  if (!state) return;
+  state.snFilter = _tblVal('snfilter-' + tbodyId, '');
+  state.fromFilter = _tblVal('fromfilter-' + tbodyId, '');
+  state.toFilter = _tblVal('tofilter-' + tbodyId, '');
+  state.page = 1;
+  var bar = document.getElementById('filterbar-' + tbodyId);
+  if (bar) bar.classList.toggle('has-extra', !!(state.snFilter || state.fromFilter || state.toFilter));
+  applyPageFilter(tbodyId);
+}
+/** Client SN + date of a table row: from data-sn / data-date, else the request it shows. */
+var _rowRecIdx = { n: -1, map: {} };
+function _rowRecord(row) {
+  var ref = row.getAttribute('data-ref');
+  if (!ref) return null;
+  var rs = requestsStore || [];
+  if (_rowRecIdx.n !== rs.length || _rowRecIdx.src !== rs) {
+    var m = {}; rs.forEach(function(r) { if (r && r.ref) m[String(r.ref)] = r; });
+    _rowRecIdx = { n: rs.length, src: rs, map: m };
+  }
+  return _rowRecIdx.map[String(ref).split(/[\/ +]/)[0]] || null;
+}
+function _rowSnDateOk(row, state) {
+  var sq = String(state.snFilter || '').trim(), fr = state.fromFilter, to = state.toFilter;
+  if (!sq && !fr && !to) return true;
+  var rec = _rowRecord(row);
+  var sn = row.getAttribute('data-sn'); if (sn == null) sn = rec ? rec.clientSN : '';
+  var dt = row.getAttribute('data-date'); if (dt == null) dt = rec ? (rec.status === 'Paid' ? (rec.paidAt || rec.date) : rec.date) : '';
+  if (sq) {
+    var key = function(x) { return (typeof mrvSnKey_ === 'function') ? mrvSnKey_(x) : String(x || '').replace(/^0+/, ''); };
+    var a = key(sn), q = key(sq);
+    if (!a || a.indexOf(q || sq) === -1) return false;
+  }
+  if (fr || to) {
+    var t = dt ? ((typeof mrvTs_ === 'function') ? mrvTs_(dt) : new Date(dt).getTime()) : null;
+    if (t == null || isNaN(t)) return false;
+    var d = new Date(t), day = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+    if (fr && day < parseInt(fr.replace(/-/g, ''), 10)) return false;
+    if (to && day > parseInt(to.replace(/-/g, ''), 10)) return false;
+  }
+  return true;
+}
+
 function filterTableProject(tbodyId, value) {
   var state = _pageState[tbodyId];
   if (!state) {
@@ -15919,6 +16035,7 @@ function filterTableProject(tbodyId, value) {
 var _origRowMatches = _rowMatchesFilters;
 _rowMatchesFilters = function(row, state) {
   if (!_origRowMatches(row, state)) return false;
+  if (!_rowSnDateOk(row, state)) return false;
   var pf = (state.projectFilter || '').toLowerCase().trim();
   if (!pf) return true;
   var proj = (row.getAttribute('data-project') || row.textContent || '').toLowerCase();
@@ -15932,11 +16049,14 @@ function clearFilter(tbodyId) {
   if (st) st.value = '';
   var pr = document.getElementById('projectfilter-' + tbodyId);
   if (pr) pr.value = '';
+  ['snfilter-', 'fromfilter-', 'tofilter-'].forEach(function(pfx) { var x = document.getElementById(pfx + tbodyId); if (x) x.value = ''; });
+  var fb = document.getElementById('filterbar-' + tbodyId); if (fb) fb.classList.remove('has-extra');
   var state = _pageState[tbodyId];
   if (state) {
     state.filter = '';
     state.statusFilter = '';
     state.projectFilter = '';
+    state.snFilter = ''; state.fromFilter = ''; state.toFilter = '';
     state.page = 1;
   }
   filterTable(tbodyId, '');
