@@ -4297,6 +4297,27 @@ body .stat-card[data-kpi] .stat-value:focus-visible, body .stat-card[data-kpi-go
   .kpi-drill-tbl tfoot tr { display:flex; justify-content:space-between; background:#F8FAFC; }
   .kpi-drill-tbl tfoot td { font-size:15px; }
 }
+
+/* Dashboard filters + charts */
+body .dash-filters { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px; background:#fff; border:1px solid #E2E8F0; border-radius:12px; padding:10px 12px; margin-bottom:12px; }
+body .dash-filters.is-filtered { border-color:#1E4DB7; box-shadow:0 0 0 1px #1E4DB7 inset; }
+body .dash-f { display:flex; flex-direction:column; gap:3px; min-width:130px; flex:1 1 140px; }
+body .dash-f label { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.03em; color:#475569; margin:0; }
+body .dash-f select, body .dash-f input { height:36px; border:1px solid #CBD5E1; border-radius:8px; padding:0 10px; font-size:13.5px; background:#fff; width:100%; box-sizing:border-box; }
+body .dash-f-clear { height:36px; }
+body .dash-f-note { flex-basis:100%; font-size:11.5px; color:#64748B; }
+body .dash-f-note:empty { display:none; }
+body .dash-charts { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+body .dash-chart-wide { grid-column:1 / -1; }
+body .dash-chart-card { margin:0 !important; }
+body .dash-chart-box { position:relative; height:300px; width:100%; }
+body .dash-chart-empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#64748B; font-size:13px; background:#fff; }
+@media (max-width:900px) { body .dash-charts { grid-template-columns:1fr; } }
+@media (max-width:768px) {
+  body .dash-f { flex:1 1 calc(50% - 10px); min-width:0; }
+  body .dash-f select, body .dash-f input { height:42px; font-size:16px; }
+  body .dash-f-clear { flex:1 1 100%; height:40px; }
+}
 </style>
 </head>
 <body>
@@ -4417,50 +4438,31 @@ body .stat-card[data-kpi] .stat-value:focus-visible, body .stat-card[data-kpi-go
       </button>
     </div>
     <div class="view-body">
+      <div class="dash-filters" id="dashFilters">
+        <div class="dash-f"><label for="dfProject">Project</label><select id="dfProject"><option value="">All projects</option></select></div>
+        <div class="dash-f"><label for="dfCountry">Country</label><select id="dfCountry"><option value="">All countries</option></select></div>
+        <div class="dash-f"><label for="dfMonth">Budget month</label><select id="dfMonth"><option value="">All months</option></select></div>
+        <div class="dash-f"><label for="dfSN">Client SN</label><input id="dfSN" type="search" inputmode="numeric" placeholder="Any" autocomplete="off"></div>
+        <div class="dash-f"><label for="dfFrom">From</label><input id="dfFrom" type="date"></div>
+        <div class="dash-f"><label for="dfTo">To</label><input id="dfTo" type="date"></div>
+        <button type="button" class="btn btn-ghost btn-sm dash-f-clear" id="dfClear">Clear</button>
+        <div class="dash-f-note" id="dfNote"></div>
+      </div>
       <div id="dashStats" class="stats"></div>
       <div id="dashGov"></div>
-      <div class="ws-grid">
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">Approved Projects</div>
-            <span class="badge badge-teal" id="dashProjCount"></span>
-          </div>
-          <div class="card-body" style="padding:0">
-            <div class="table-scroll">
-              <table style="min-width:720px"><thead><tr><th>Project</th><th>Type</th><th>Dept / Country</th><th>Budgeted</th><th>Utilised (KES)</th><th>Usage</th></tr></thead><tbody id="dashProjTable"></tbody></table>
-            </div>
-          </div>
+      <div class="dash-charts">
+        <div class="card dash-chart-card dash-chart-wide">
+          <div class="card-header"><div class="card-title">Budget vs actuals by project</div><span class="badge badge-gray" id="dcBudgetSub"></span></div>
+          <div class="card-body"><div class="dash-chart-box" id="dcBudgetBox"><canvas id="dcBudget"></canvas></div></div>
         </div>
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">Recent Payments</div>
-            <span class="badge badge-purple">This Month</span>
-          </div>
-          <div class="card-body" style="padding:0">
-            <div class="table-scroll">
-              <table style="min-width:560px"><thead><tr><th>Ref</th><th>Project</th><th>Category / Line</th><th>Amount</th><th>Status</th></tr></thead><tbody id="dashPaymentsTable"></tbody></table>
-            </div>
-          </div>
+        <div class="card dash-chart-card">
+          <div class="card-header"><div class="card-title">Variance by project</div><span class="badge badge-gray">Budget − actuals</span></div>
+          <div class="card-body"><div class="dash-chart-box" id="dcVarBox"><canvas id="dcVar"></canvas></div></div>
         </div>
-      </div>
-      <div class="card">
-        <div class="card-header"><div class="card-title">PRF paid vs actual expenditure</div>
-          <span class="badge badge-gray">Share of funds paid in</span>
+        <div class="card dash-chart-card">
+          <div class="card-header"><div class="card-title">Client SN requests vs KOBO</div><span class="badge badge-gray" title="Paid Enumerator Field Transport &amp; Airtime, matched with KOBO by Client SN and payee number">Value by project</span></div>
+          <div class="card-body"><div class="dash-chart-box" id="dcKoboBox"><canvas id="dcKobo"></canvas></div></div>
         </div>
-        <div class="card-body" style="padding:0">
-          <div class="table-scroll">
-            <table style="min-width:720px">
-              <thead><tr>
-                <th>Project</th><th>Cost item</th><th>PRF paid</th><th>Actual</th><th>PRF − Act</th><th>% of paid-in</th>
-              </tr></thead>
-              <tbody id="dashPrfVsActual"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-header"><div class="card-title">Budget Utilisation by Project</div></div>
-        <div class="card-body"><div id="dashProgress" style="display:grid;gap:12px;"></div></div>
       </div>
     </div>
   </div>
@@ -6608,21 +6610,18 @@ function populateSelect(id, options, includeBlank) {
 // ============================================================
 function renderDashboard() {
   if (!document.getElementById('dashStats')) return;
-  var budgeted = totalBudgeted();
-  var utilised = totalActuals();
-  var loaded   = totalLoaded();
-  var balance  = loaded - utilised;
-  var counts   = reqCounts();
-  var paidReqs = requestsStore.filter(function(r){ return r.status === 'Paid'; });
-
-  // Stats
-  var prfPaidIn = (typeof prfTotalPaidIn === 'function') ? prfTotalPaidIn() : 0;
-  var availableCash = prfPaidIn - utilised;
+  try { dashFillFilterOptions_(); } catch (e) {}
+  var C = dashCtx_();
   var cur0 = getDefaultCurrency();
+  var budgeted = C.budgetLines.reduce(function(s, l) { return s + (parseFloat(l.budgetedAmount) || 0); }, 0);
+  var utilised = C.requests.filter(function(r) { return r.status === 'Paid'; }).reduce(function(s, r) { return s + (parseFloat(r.amount) || 0); }, 0);
+  var prfPaidIn = C.prfs.reduce(function(s, p) { return s + dashPrfAmount_(p); }, 0);
+  var availableCash = prfPaidIn - utilised;
+  var projN = {}; C.budgetLines.forEach(function(l) { projN[l.project] = 1; });
   document.getElementById('dashStats').innerHTML =
     '<div class="stat-card" data-kpi="budget"><div class="stat-label">Total Budget</div>'
       +'<div class="stat-value teal">'+fmtK(budgeted, cur0)+'</div>'
-      +'<div class="stat-sub">'+budgetLines.length+' lines · '+getProjects().length+' project(s)</div></div>'
+      +'<div class="stat-sub">'+C.budgetLines.length+' lines · '+Object.keys(projN).length+' project(s)</div></div>'
     +'<div class="stat-card" data-kpi="prfPaid"><div class="stat-label">Funds paid in (PRFs)</div>'
       +'<div class="stat-value teal">'+fmtK(prfPaidIn, cur0)+'</div>'
       +'<div class="stat-sub">Sum of Marked paid PRFs</div></div>'
@@ -6632,95 +6631,225 @@ function renderDashboard() {
     +'<div class="stat-card" data-kpi="cash"><div class="stat-label">Available cash</div>'
       +'<div class="stat-value gold">'+fmtK(availableCash, cur0)+'</div>'
       +'<div class="stat-sub">Paid in − actuals</div></div>';
+  try { renderDashCharts_(C); } catch (eC) { console.warn('dash charts', eC); }
+}
 
-  // PRF paid vs actuals by cost item (insights)
-  try {
-    var insightEl = document.getElementById('dashPrfVsActual');
-    if (insightEl) {
-      var paidMap = (typeof prfRequestedByLine === 'function') ? prfRequestedByLine() : {};
-      var totalPaid = prfPaidIn || 1;
-      var rows = (budgetLines || []).map(function(l) {
-        var key = (typeof prfLineKey === 'function') ? prfLineKey(l) : (l.project+'|'+l.costItem);
-        var prfd = paidMap[key] || 0;
-        var act = (typeof prfLineActual === 'function') ? prfLineActual(l) : (parseFloat(l.sheetActual)||0);
-        if (prfd < 0.009 && act < 0.009) return null;
-        var bud = parseFloat(l.budgetedAmount) || 0;
-        var share = totalPaid > 0 ? (prfd / totalPaid * 100) : 0;
-        return { project: l.project, item: l.costItem || l.costSummary || '', bud: bud, prfd: prfd, act: act, share: share, cur: l.currency || cur0 };
-      }).filter(Boolean);
-      rows.sort(function(a,b){ return b.prfd - a.prfd; });
-      insightEl.innerHTML = rows.slice(0, 40).map(function(r) {
-        var gap = r.prfd - r.act;
-        var gapCls = gap < -0.009 ? 'color:var(--danger)' : 'color:var(--success)';
-        return '<tr>'
-          +'<td class="font-600">'+String(r.project||'').replace(/</g,'&lt;')+'</td>'
-          +'<td>'+String(r.item||'').replace(/</g,'&lt;')+'</td>'
-          +'<td class="currency">'+fmt(r.prfd)+'</td>'
-          +'<td class="currency">'+fmt(r.act)+'</td>'
-          +'<td class="currency" style="'+gapCls+'">'+fmt(gap)+'</td>'
-          +'<td class="text-muted text-sm">'+r.share.toFixed(1)+'%</td>'
-          +'</tr>';
-      }).join('') || '<tr><td colspan="6" class="text-muted" style="text-align:center;padding:16px">No paid PRFs yet</td></tr>';
+// ── Dashboard filters (project, country, budget month, client SN, dates) ──
+var _dashF = (function() { try { return JSON.parse(localStorage.getItem('mrv_dash_f') || '{}') || {}; } catch (e) { return {}; } })();
+function dashFilterActive_() { return !!(_dashF.project || _dashF.country || _dashF.month || _dashF.sn || _dashF.from || _dashF.to); }
+function dashMonthKey_(l) { return (String(l.month || '').trim() + ' ' + String(l.year || '').trim()).trim(); }
+function dashPrfAmount_(p) {
+  var lineSum = 0; (p.lines || []).forEach(function(ln) { lineSum += parseFloat(ln.amount) || 0; });
+  return parseFloat(p.total) > 0 ? parseFloat(p.total) : lineSum;
+}
+function dashDay_(v) {
+  if (!v) return null;
+  var t = (typeof mrvTs_ === 'function') ? mrvTs_(v) : new Date(v).getTime();
+  if (t == null || isNaN(t)) return null;
+  var d = new Date(t);
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+function dashInDates_(v) {
+  if (!_dashF.from && !_dashF.to) return true;
+  var d = dashDay_(v);
+  if (d == null) return false;
+  if (_dashF.from && d < parseInt(_dashF.from.replace(/-/g, ''), 10)) return false;
+  if (_dashF.to && d > parseInt(_dashF.to.replace(/-/g, ''), 10)) return false;
+  return true;
+}
+/** Everything the dashboard shows, after the filters. Budgets ignore Client SN and dates. */
+function dashCtx_() {
+  var F = _dashF, BL = budgetLines || [];
+  var projCountry = {};
+  BL.forEach(function(l) { if (l.project && l.country && !projCountry[l.project]) projCountry[l.project] = l.country; });
+  var lines = BL.filter(function(l) {
+    if (F.project && l.project !== F.project) return false;
+    if (F.country && String(l.country || '') !== F.country) return false;
+    if (F.month && dashMonthKey_(l) !== F.month) return false;
+    return true;
+  });
+  var lineKey = function(x) { return [x.project, x.type, x.category, x.costSummary].join('|'); };
+  var keySet = {}, allKeys = {}, projSet = {};
+  lines.forEach(function(l) { keySet[lineKey(l)] = 1; projSet[l.project] = 1; });
+  BL.forEach(function(l) { allKeys[lineKey(l)] = 1; });
+  var snQ = String(F.sn || '').trim();
+  var snKey = snQ ? ((typeof mrvSnKey_ === 'function') ? mrvSnKey_(snQ) : snQ.replace(/^0+/, '')) : '';
+  var inScope = function(r) {
+    if (F.project && r.project !== F.project) return false;
+    if (F.country && String(r.country || projCountry[r.project] || '') !== F.country) return false;
+    if (F.month) {
+      var k = lineKey(r);
+      if (allKeys[k] ? !keySet[k] : !projSet[r.project]) return false;
     }
-  } catch (eIns) { console.warn(eIns); }
+    return true;
+  };
+  var requests = (requestsStore || []).filter(function(r) {
+    if (!r || !inScope(r)) return false;
+    if (snKey) {
+      var rs = (typeof mrvSnKey_ === 'function') ? mrvSnKey_(r.clientSN) : String(r.clientSN || '').replace(/^0+/, '');
+      if (!rs || rs.indexOf(snKey) === -1) return false;
+    }
+    return dashInDates_(r.status === 'Paid' ? (r.paidAt || r.date) : r.date);
+  });
+  var prfs = (prfStore || []).filter(function(p) {
+    if (!p || String(p.status || '').toLowerCase() !== 'paid') return false;
+    if (F.project && p.project !== F.project) return false;
+    if (F.country && String(p.country || projCountry[p.project] || '') !== F.country) return false;
+    if (F.month && !projSet[p.project]) return false;
+    if (snKey) return false;               // PRFs are not per client
+    return dashInDates_(p.paidAt || p.date);
+  });
+  var rejects = ((typeof govStore !== 'undefined' && govStore.rejects) || []).filter(function(r) {
+    if (!r || !inScope(r)) return false;
+    if (snKey) {
+      var rs = (typeof mrvSnKey_ === 'function') ? mrvSnKey_(r.clientSN) : String(r.clientSN || '');
+      if (!rs || rs.indexOf(snKey) === -1) return false;
+    }
+    return dashInDates_(r.rejectedAt || r.date);
+  });
+  var roi = null;
+  return { budgetLines: lines, requests: requests, prfs: prfs, rejects: rejects, filtered: dashFilterActive_(),
+    roi: function() { return roi || (roi = govRoi_({ requests: requests, rejects: rejects })); } };
+}
+function dashFillFilterOptions_() {
+  var BL = budgetLines || [];
+  var fill = function(id, values, allLabel, cur) {
+    var el = document.getElementById(id); if (!el) return;
+    var sig = values.join('\u0001');
+    if (el.getAttribute('data-sig') !== sig) {
+      el.innerHTML = '<option value="">' + allLabel + '</option>' + values.map(function(v) { return '<option value="' + kpiEsc_(v) + '">' + kpiEsc_(v) + '</option>'; }).join('');
+      el.setAttribute('data-sig', sig);
+    }
+    if (cur && values.indexOf(cur) === -1) el.insertAdjacentHTML('beforeend', '<option value="' + kpiEsc_(cur) + '">' + kpiEsc_(cur) + '</option>');
+    el.value = cur || '';
+  };
+  var uniq = function(arr) { var o = {}; arr.forEach(function(v) { if (v) o[v] = 1; }); return Object.keys(o); };
+  var projects = uniq(BL.filter(function(l) { return !_dashF.country || String(l.country || '') === _dashF.country; }).map(function(l) { return l.project; })
+    .concat((requestsStore || []).map(function(r) { return r.project; }))).sort();
+  var countries = uniq(BL.map(function(l) { return String(l.country || '').trim(); })).sort();
+  var MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  var months = uniq(BL.map(dashMonthKey_)).sort(function(a, b) {
+    var pa = a.split(' '), pb = b.split(' ');
+    var ya = parseInt(pa[pa.length - 1], 10) || 0, yb = parseInt(pb[pb.length - 1], 10) || 0;
+    var ma = MONTHS.indexOf(String(pa[0]).slice(0, 3).toLowerCase()), mb = MONTHS.indexOf(String(pb[0]).slice(0, 3).toLowerCase());
+    if (ma < 0) ma = (parseInt(pa[0], 10) || 0) - 1; if (mb < 0) mb = (parseInt(pb[0], 10) || 0) - 1;
+    return (yb - ya) || (mb - ma);
+  });
+  fill('dfProject', projects, 'All projects', _dashF.project);
+  fill('dfCountry', countries, 'All countries', _dashF.country);
+  fill('dfMonth', months, 'All months', _dashF.month);
+  var sn = document.getElementById('dfSN'); if (sn && document.activeElement !== sn) sn.value = _dashF.sn || '';
+  var fr = document.getElementById('dfFrom'); if (fr) fr.value = _dashF.from || '';
+  var to = document.getElementById('dfTo'); if (to) to.value = _dashF.to || '';
+  var box = document.getElementById('dashFilters'); if (box) box.classList.toggle('is-filtered', dashFilterActive_());
+  var note = document.getElementById('dfNote');
+  if (note) note.textContent = (_dashF.sn || _dashF.from || _dashF.to) ? 'Budget figures follow project, country and month only' : '';
+}
+function dashSetFilter_(k, v) {
+  _dashF[k] = v || '';
+  if (k === 'country' && _dashF.project) {
+    var ok = (budgetLines || []).some(function(l) { return l.project === _dashF.project && (!v || String(l.country || '') === v); });
+    if (!ok) _dashF.project = '';
+  }
+  try { localStorage.setItem('mrv_dash_f', JSON.stringify(_dashF)); } catch (e) {}
+  renderDashboard();
+}
+(function wireDashFilters() {
+  var on = function(id, ev, k) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener(ev, function() { dashSetFilter_(k, el.value.trim()); });
+  };
+  var go = function() {
+    on('dfProject', 'change', 'project'); on('dfCountry', 'change', 'country'); on('dfMonth', 'change', 'month');
+    on('dfFrom', 'change', 'from'); on('dfTo', 'change', 'to');
+    var sn = document.getElementById('dfSN'), t = null;
+    if (sn) sn.addEventListener('input', function() { clearTimeout(t); t = setTimeout(function() { dashSetFilter_('sn', sn.value.trim()); }, 300); });
+    var cl = document.getElementById('dfClear');
+    if (cl) cl.addEventListener('click', function() { _dashF = {}; try { localStorage.removeItem('mrv_dash_f'); } catch (e) {} renderDashboard(); });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
 
-  // Project summary table (one row per project+type group)
-  var groups = getProjectGroups();
-  document.getElementById('dashProjCount').textContent = groups.length + ' Active';
-  document.getElementById('dashProjTable').innerHTML = groups.map(function(g) {
-    var budg = totalBudgeted(g.project, g.type);
-    var util = totalActuals(g.project, g.type);
-    var pct  = budg ? Math.min(100, Math.round(util/budg*100)) : 0;
-    var pc   = pct>85?'var(--danger)':pct>60?'var(--warn)':'var(--success)';
-    return '<tr>'
-      +'<td class="font-600">'+g.project+'</td>'
-      +'<td><span class="badge badge-gray">'+g.type+'</span></td>'
-      +'<td class="text-muted text-sm">'+g.dept+' &middot; '+g.country+'</td>'
-      +'<td class="currency">'+getCurrency(g.project,g.type)+' '+fmt(budg)+'</td>'
-      +'<td class="currency" style="color:var(--purple);font-weight:600">'+getCurrency(g.project,g.type)+' '+fmt(util)+'</td>'
-      +'<td><div style="display:flex;align-items:center;gap:8px">'
-        +'<div style="width:80px;height:5px;background:var(--surface-2);border-radius:3px;overflow:hidden">'
-          +'<div style="width:'+pct+'%;height:100%;background:'+pc+'"></div>'
-        +'</div>'
-        +'<span class="text-sm text-muted">'+pct+'%</span>'
-      +'</div></td>'
-    +'</tr>';
-  }).join('');
-
-  // Recent payments (last 6, newest first)
-  var recent = [...requestsStore].reverse().slice(0, 6);
-  document.getElementById('dashPaymentsTable').innerHTML = recent.map(function(r) {
-    var cls = {Paid:'badge-teal',Pending:'badge-gold',Draft:'badge-gray'}[r.status]||'badge-gray';
-    var label = (r.category && r.costSummary) ? r.category+' / '+r.costSummary : r.description;
-    return '<tr>'
-      +'<td class="text-muted text-sm">#'+r.ref+'</td>'
-      +'<td>'+r.project+(r.type?' ('+r.type+')':'')+'</td>'
-      +'<td class="text-muted text-sm">'+label+'</td>'
-      +'<td class="currency">'+getCurrency(r.project,r.type)+' '+fmt(r.amount)+'</td>'
-      +'<td><span class="badge '+cls+'">'+r.status+'</span></td>'
-    +'</tr>';
-  }).join('');
-
-  // Progress bars per project+type
-  document.getElementById('dashProgress').innerHTML = groups.map(function(g) {
-    var budg = totalBudgeted(g.project, g.type);
-    var util = totalActuals(g.project, g.type);
-    var pct  = budg ? Math.min(100, Math.round(util/budg*100)) : 0;
-    var pc   = pct>85?'var(--danger)':pct>60?'var(--warn)':'var(--amber)';
-    return '<div style="margin-bottom:14px">'
-      +'<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px">'
-        +'<span class="font-600 text-sm">'+g.project+' ('+g.type+')</span>'
-        +'<span class="text-sm text-muted">'+getCurrency(g.project,g.type)+' '+fmt(util)+' of '+fmt(budg)+' &nbsp; <strong>'+pct+'%</strong></span>'
-      +'</div>'
-      +'<div class="progress-wrap"><div class="progress-fill" style="width:'+pct+'%;background:'+pc+'"></div></div>'
-    +'</div>';
-  }).join('');
-  try {
-    enableSmartTable('dashProjTable', { placeholder:'Search projects...', pageSize:10 });
-    enableSmartTable('dashPaymentsTable', { placeholder:'Search payments...', pageSize:10,
-      statusOptions:['Draft','Pending','Approved','Paid'] });
-  } catch(e) {}
-
+// ── Dashboard charts ──
+var _dashCharts = {};
+function dashChart_(id, cfg) {
+  var cv = document.getElementById(id);
+  if (!cv || !window.Chart) return;
+  var ch = _dashCharts[id];
+  if (ch && ch.canvas === cv) {
+    ch.data = cfg.data; ch.options = cfg.options; ch.update('none');
+    return;
+  }
+  if (ch) { try { ch.destroy(); } catch (e) {} }
+  cfg.options.animation = false;
+  _dashCharts[id] = new Chart(cv, cfg);
+}
+function dashBoxHeight_(boxId, n, horizontal) {
+  var b = document.getElementById(boxId);
+  if (b) b.style.height = (horizontal ? Math.max(220, 34 * n + 60) : 300) + 'px';
+}
+function renderDashCharts_(C) {
+  var cur = getDefaultCurrency();
+  var by = {};
+  var row = function(p) { return by[p] = by[p] || { project: p, budget: 0, actual: 0 }; };
+  C.budgetLines.forEach(function(l) { row(l.project).budget += parseFloat(l.budgetedAmount) || 0; });
+  C.requests.forEach(function(r) { if (r.status === 'Paid') row(r.project).actual += parseFloat(r.amount) || 0; });
+  var rows = Object.keys(by).map(function(k) { return by[k]; }).filter(function(r) { return r.budget || r.actual; })
+    .sort(function(a, b) { return (b.budget + b.actual) - (a.budget + a.actual); });
+  var labels = rows.map(function(r) { return r.project; });
+  var horiz = labels.length > 8;
+  var money = function(v) { return cur + ' ' + fmt(v); };
+  var short = function(v) { var a = Math.abs(v); return (v < 0 ? '-' : '') + (a >= 1e6 ? (a / 1e6).toFixed(1) + 'M' : a >= 1e3 ? Math.round(a / 1e3) + 'K' : a); };
+  var axisVal = { ticks: { callback: function(v) { return short(v); }, font: { size: 11 } }, grid: { color: '#EEF2F7' } };
+  var axisCat = { ticks: { font: { size: 11 }, autoSkip: false, callback: function(v, i) { var t = this.getLabelForValue ? this.getLabelForValue(v) : labels[i]; t = String(t || ''); return t.length > 22 ? t.slice(0, 21) + '…' : t; } }, grid: { display: false } };
+  var clickProject = function(evt, els, chart) {
+    if (!els || !els.length) return;
+    var p = chart.data.labels[els[0].index];
+    if (p) dashSetFilter_('project', _dashF.project === p ? '' : p);
+  };
+  var base = function(extra) {
+    var o = { responsive: true, maintainAspectRatio: false, animation: false, indexAxis: horiz ? 'y' : 'x', onClick: clickProject,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11.5 } } },
+        tooltip: { callbacks: { label: function(c) { return ' ' + c.dataset.label + ': ' + (c.dataset.money === false ? c.raw : money(c.raw)); } } } },
+      scales: horiz ? { x: axisVal, y: axisCat } : { x: axisCat, y: axisVal } };
+    for (var k in extra) o[k] = extra[k];
+    return o;
+  };
+  var sub = document.getElementById('dcBudgetSub');
+  if (sub) sub.textContent = rows.length + ' project' + (rows.length === 1 ? '' : 's') + (C.filtered ? ' · filtered' : '') + ' · tap a bar to filter';
+  dashBoxHeight_('dcBudgetBox', labels.length * 1.4, horiz);
+  dashChart_('dcBudget', { type: 'bar', data: { labels: labels, datasets: [
+      { label: 'Budget', data: rows.map(function(r) { return r.budget; }), backgroundColor: '#1E4DB7', borderRadius: 4, maxBarThickness: 44, categoryPercentage: .5, barPercentage: .95 },
+      { label: 'Actuals', data: rows.map(function(r) { return r.actual; }), backgroundColor: '#8764B8', borderRadius: 4, maxBarThickness: 44, categoryPercentage: .5, barPercentage: .95 }] },
+    options: base({}) });
+  var vr = rows.map(function(r) { return r.budget - r.actual; });
+  dashBoxHeight_('dcVarBox', labels.length, horiz);
+  dashChart_('dcVar', { type: 'bar', data: { labels: labels, datasets: [
+      { label: 'Variance', data: vr, backgroundColor: vr.map(function(v) { return v < 0 ? '#D13438' : '#107C10'; }), borderRadius: 4, maxBarThickness: 34 }] },
+    options: base({ plugins: { legend: { display: false }, tooltip: { callbacks: { label: function(c) { return ' ' + (c.raw < 0 ? 'Over budget by ' : 'Under budget by ') + money(Math.abs(c.raw)); } } } } }) });
+  var roi = C.roi();
+  var kp = (roi.byProject || []).filter(function(p) { return p.paid.count; }).sort(function(a, b) { return b.paid.count - a.paid.count; });
+  var kl = kp.map(function(p) { return p.project; });
+  var kh = kl.length > 8;
+  dashBoxHeight_('dcKoboBox', kl.length * 1.4, kh);
+  var kb = base({ indexAxis: kh ? 'y' : 'x' });
+  var kAxisVal = { ticks: { precision: 0, font: { size: 11 } }, grid: { color: '#EEF2F7' }, beginAtZero: true };
+  var kAxisCat = { ticks: { font: { size: 11 }, autoSkip: false }, grid: { display: false } };
+  kb.scales = kh ? { x: kAxisVal, y: kAxisCat } : { x: kAxisCat, y: kAxisVal };
+  kb.plugins.tooltip = { callbacks: { label: function(c) { return ' ' + c.dataset.label + ': ' + c.raw; } } };
+  dashChart_('dcKobo', { type: 'bar', data: { labels: kl, datasets: [
+      { label: 'Client SN requests (paid)', data: kp.map(function(p) { return p.paid.count; }), backgroundColor: '#94A3B8', borderRadius: 4, maxBarThickness: 30, categoryPercentage: .55, barPercentage: .95 },
+      { label: 'KOBO received', data: kp.map(function(p) { return p.value.count; }), backgroundColor: '#107C10', borderRadius: 4, maxBarThickness: 30, categoryPercentage: .55, barPercentage: .95 },
+      { label: 'No KOBO (overdue)', data: kp.map(function(p) { return p.loss.count; }), backgroundColor: '#D13438', borderRadius: 4, maxBarThickness: 30, categoryPercentage: .55, barPercentage: .95 }] },
+    options: kb });
+  // Empty states
+  [['dcBudgetBox', labels.length], ['dcVarBox', labels.length], ['dcKoboBox', kl.length]].forEach(function(x) {
+    var b = document.getElementById(x[0]); if (!b) return;
+    var e = b.querySelector('.dash-chart-empty');
+    if (!x[1]) { if (!e) { e = document.createElement('div'); e.className = 'dash-chart-empty'; e.textContent = 'No data for these filters'; b.appendChild(e); } }
+    else if (e) e.remove();
+  });
 }
 
 // ============================================================
@@ -10309,7 +10438,12 @@ function kpiUnitRows_(units) {
 /** Build the drill-down for one KPI: { title, cols, rows:[{cells,amount}], note, go:{label,fn} } */
 function kpiDataset_(key) {
   var cur = getDefaultCurrency();
-  var paid = (requestsStore || []).filter(function(r) { return r.status === 'Paid'; });
+  var DC = window._kpiFromDash ? dashCtx_() : null;
+  var RS = DC ? DC.requests : (requestsStore || []);
+  var BL = DC ? DC.budgetLines : (budgetLines || []);
+  var PS = DC ? DC.prfs : (prfStore || []).filter(function(p) { return p && String(p.status || '').toLowerCase() === 'paid'; });
+  var RJ = DC ? DC.rejects : ((typeof govStore !== 'undefined' && govStore.rejects) || []);
+  var paid = RS.filter(function(r) { return r.status === 'Paid'; });
   var REQ_COLS = ['Ref', 'Project', 'Cost line', 'Requester', 'Paid / date'];
   var UNIT_COLS = ['Refs', 'Project', 'Client SN', 'Requester', 'Paid at', 'KOBO status'];
   var goPaid = { label: 'Open Paid requests', view: 'requests', fn: function() { showView('requests'); try { switchReqTab('paid'); } catch (e) {} } };
@@ -10331,19 +10465,19 @@ function kpiDataset_(key) {
   switch (key) {
     case 'budget':
       return { title: 'Total budget — budget lines', cols: ['Project', 'Type', 'Category', 'Cost line', 'Item'], amountCol: 'Budgeted',
-        rows: (budgetLines || []).map(function(l) { return { cells: [l.project, l.type, l.category, l.costSummary, l.costItem || ''], amount: parseFloat(l.budgetedAmount) || 0 }; }), go: goBudgets };
+        rows: BL.map(function(l) { return { cells: [l.project, l.type, l.category, l.costSummary, l.costItem || ''], amount: parseFloat(l.budgetedAmount) || 0 }; }), go: goBudgets };
     case 'prfPaid':
       return { title: 'Funds paid in — PRFs marked paid', cols: ['PRF #', 'Project', 'Requestor', 'Date'], amountCol: 'Amount',
-        rows: (prfStore || []).filter(function(p) { return p && String(p.status || '').toLowerCase() === 'paid'; }).map(function(p) {
+        rows: PS.map(function(p) {
           var lineSum = 0; (p.lines || []).forEach(function(ln) { lineSum += parseFloat(ln.amount) || 0; });
           return { cells: [p.ref || '', p.project || '', p.requestor || '', p.date || ''], amount: parseFloat(p.total) > 0 ? parseFloat(p.total) : lineSum };
         }), go: goPrf };
     case 'actuals':
       return { title: 'Actuals — paid requests', cols: REQ_COLS, amountCol: 'Amount', rows: kpiReqRows_(paid), go: goPaid };
     case 'cash': {
-      var inn = (typeof prfTotalPaidIn === 'function') ? prfTotalPaidIn() : 0, out = totalActuals();
+      var inn = PS.reduce(function(s, p) { return s + dashPrfAmount_(p); }, 0), out = paid.reduce(function(s, r) { return s + (parseFloat(r.amount) || 0); }, 0);
       return { title: 'Available cash = paid in − actuals', cols: ['Item', 'Records'], amountCol: 'Amount', noTotal: false,
-        rows: [{ cells: ['Funds paid in (PRFs marked paid)', (prfStore || []).filter(function(p) { return p && String(p.status || '').toLowerCase() === 'paid'; }).length + ' PRF(s)'], amount: inn, drill: 'prfPaid' },
+        rows: [{ cells: ['Funds paid in (PRFs marked paid)', PS.length + ' PRF(s)'], amount: inn, drill: 'prfPaid' },
                { cells: ['Less: actuals (paid requests)', paid.length + ' request(s)'], amount: -out, drill: 'actuals' }], go: goPrf };
     }
     case 'loaded': {
@@ -10367,7 +10501,7 @@ function kpiDataset_(key) {
     case 'projUsage':  return projTable('Budget usage by project', 'pct');
   }
   if (key.indexOf('gov') === 0) {
-    var roi = govRoi_(), U = roi.units || [];
+    var roi = DC ? DC.roi() : govRoi_(), U = roi.units || [];
     var pick = function(states) { return U.filter(function(u) { return states.indexOf(u.state) !== -1; }); };
     var excessPaid = function(dec) {
       return paid.filter(function(r) { var t = String(r.isExcess).toLowerCase(); return (r.isExcess === true || t === 'true' || t === 'yes' || t === '1') && String(r.excessDecision || '').toLowerCase() === dec; });
@@ -10385,7 +10519,7 @@ function kpiDataset_(key) {
       case 'govPending': return { title: 'Awaiting KOBO — still inside the window', cols: UNIT_COLS, amountCol: 'Amount', rows: kpiUnitRows_(pick(['pending'])), go: goPaid };
       case 'govAvoided':
         return { title: 'Costs avoided — rejected requests', cols: ['Ref', 'Project', 'Requester', 'Rejected', 'Reason'], amountCol: 'Amount', go: goRejects,
-          rows: (govStore.rejects || []).map(function(r) { return { cells: [r.bundleRef || r.ref, r.project, r.requester || '', kpiWhen_(r.rejectedAt) + (r.rejectedBy ? ' · ' + r.rejectedBy : ''), r.rejectReason || ''], amount: parseFloat(r.amount) || 0 }; }) };
+          rows: RJ.map(function(r) { return { cells: [r.bundleRef || r.ref, r.project, r.requester || '', kpiWhen_(r.rejectedAt) + (r.rejectedBy ? ' · ' + r.rejectedBy : ''), r.rejectReason || ''], amount: parseFloat(r.amount) || 0 }; }) };
       case 'govSavings':
         return { title: 'Cost savings — to recover from stipends', cols: ['Ref / refs', 'Project', 'Why', 'Requester', 'Paid at'], amountCol: 'Amount', go: goPaid,
           rows: excessPaid('recover').map(function(r) { return { cells: [r.bundleRef || r.ref, r.project, 'Excess — approved & recover', r.requester || '', kpiWhen_(r.paidAt)], amount: parseFloat(r.amount) || 0 }; })
@@ -10432,7 +10566,7 @@ function openKpiDrill_(key) {
     });
   }
   ov.querySelector('.kpi-drill-q').value = '';
-  ov.querySelector('.kpi-drill-t').textContent = d.title;
+  ov.querySelector('.kpi-drill-t').textContent = d.title + (window._kpiFromDash && dashFilterActive_() ? ' · filtered' : '');
   ov.querySelector('.kpi-drill-note').textContent = d.note || '';
   ov.querySelector('.kpi-drill-note').style.display = d.note ? '' : 'none';
   var go = ov.querySelector('.kpi-drill-go');
@@ -10485,6 +10619,7 @@ document.addEventListener('click', function(e) {
   var card = v.closest('.stat-card');
   e.preventDefault();
   if (card.hasAttribute('data-kpi-go')) { try { filterHistory(card.getAttribute('data-kpi-go')); } catch (er) {} return; }
+  window._kpiFromDash = !!card.closest('#view-dashboard');
   openKpiDrill_(card.getAttribute('data-kpi'));
 });
 document.addEventListener('keydown', function(e) {
@@ -13698,10 +13833,11 @@ function govPayeeMap_() {
   }
   return m;
 }
-function govRoi_() {
+function govRoi_(opts) {
+  opts = opts || {};
   var limits = (typeof reqFormConfig !== 'undefined' && reqFormConfig && reqFormConfig.projectLimits) || {};
   return mrvComputeRoi({
-    requests: (requestsStore || []).map(function(r) {
+    requests: (opts.requests || requestsStore || []).map(function(r) {
       return {
         ref: r.ref, project: r.project, clientSN: r.clientSN, amount: r.amount, status: r.status,
         paidAt: r.paidAt, sigTime: r.sigTime, date: r.date, requester: r.requester,
@@ -13711,7 +13847,7 @@ function govRoi_() {
       };
     }),
     kobo: govStore.kobo || [],
-    rejects: govStore.rejects || [],
+    rejects: opts.rejects || govStore.rejects || [],
     justifications: govStore.justifications || [],
     limits: limits,
     payees: govPayeeMap_(),
@@ -14059,7 +14195,7 @@ function renderGovBanner_() {
 function renderGovDashboard_() {
   var el = document.getElementById('dashGov');
   if (!el) return;
-  var roi = govRoi_();
+  var roi = dashCtx_().roi();
   var k = roi.kpis;
   var cur = getDefaultCurrency();
   var pct = function(x) { return x == null ? '—' : Math.round(x * 100) + '%'; };
@@ -14081,23 +14217,6 @@ function renderGovDashboard_() {
         'Cost savings ' + cur + ' ' + fmt(k.costSavings.amount) + ' minus extra cost ' + cur + ' ' + fmt(k.extraCost.amount), 'govNet')
     + '</div>';
 
-  var proj = roi.byProject.slice().sort(function(a, b) { return b.paid.amount - a.paid.amount; });
-  html += '<div class="ws-grid" style="margin-top:12px"><div class="card"><div class="card-header"><div class="card-title">Value by project</div>'
-    + '<span class="badge badge-gray" title="Only Enumerator Field Transport &amp; Airtime is matched with KOBO, by the submitter\'s payee number">'
-    + ((govStore.koboMeta && govStore.koboMeta.rows) || k.koboSubmissions) + ' KOBO submissions · Enumerator Field Transport &amp; Airtime only</span></div>'
-    + '<div class="card-body" style="padding:0"><div class="table-scroll"><table><thead><tr><th>Project</th><th>Limit / SN</th><th>Paid</th><th>Value</th><th>Loss</th><th>Awaiting</th><th>ROI</th></tr></thead><tbody>'
-    + (proj.length ? proj.map(function(p) {
-        var resolved = p.paid.amount - p.pending.amount;
-        var rate = resolved > 0 ? Math.round(p.value.amount / resolved * 100) + '%' : '—';
-        return '<tr><td class="font-600">' + govEsc_(p.project) + '</td><td>' + (p.limit || '—') + '</td>'
-          + '<td class="currency">' + p.paid.count + ' · ' + fmt(p.paid.amount) + '</td>'
-          + '<td class="currency" style="color:var(--success)">' + p.value.count + ' · ' + fmt(p.value.amount) + '</td>'
-          + '<td class="currency" style="color:var(--danger)">' + (p.loss.count + p.review.count) + ' · ' + fmt(p.loss.amount + p.review.amount) + '</td>'
-          + '<td class="currency">' + p.pending.count + '</td><td class="font-600">' + rate + '</td></tr>';
-      }).join('') : '<tr><td colspan="7" class="text-muted" style="text-align:center;padding:16px">No paid Enumerator Field Transport &amp; Airtime to match yet'
-        + ((govStore.koboConfig || {}).trackFrom ? ' (tracking from ' + govEsc_(govStore.koboConfig.trackFrom) + ')' : '') + '</td></tr>')
-    + '</tbody></table></div></div></div>';
-
   var km = govStore.koboMeta;
   var ago = govStore.govAt ? Math.max(0, Math.round((Date.now() - new Date(govStore.govAt).getTime()) / 60000)) : null;
   var koboStatusHtml = '<div class="kobo-status">'
@@ -14111,15 +14230,7 @@ function renderGovDashboard_() {
     + (k.waitingNoPayee ? '<span class="kobo-warn">' + k.waitingNoPayee + ' request(s) waiting — requester has no payee number</span>' : '')
     + '<button class="btn btn-secondary btn-sm" onclick="refreshKoboNow(this)">Refresh KOBO</button></div>';
 
-  var fl = roi.flagged.slice().sort(function(a, b) { return b.amount - a.amount; });
-  html += '<div class="card"><div class="card-header"><div class="card-title">Flagged requesters</div><span class="badge badge-gray">KOBO due within ' + roi.windowHours + 'h of payment</span></div>'
-    + '<div class="card-body" style="padding:0"><div class="table-scroll"><table><thead><tr><th>Requester</th><th>No KOBO</th><th>Under review</th><th>Amount at risk</th></tr></thead><tbody>'
-    + (fl.length ? fl.map(function(f) {
-        return '<tr><td class="font-600">' + govEsc_(f.requester || f.key) + '</td><td style="color:var(--danger)">' + f.lossRefs.length + '</td>'
-          + '<td>' + f.reviewRefs.length + '</td><td class="currency">' + cur + ' ' + fmt(f.amount) + '</td></tr>';
-      }).join('') : '<tr><td colspan="4" class="text-muted" style="text-align:center;padding:16px">No flagged requesters</td></tr>')
-    + '</tbody></table></div></div></div></div>';
-  el.innerHTML = html.replace('<div class="ws-grid"', koboStatusHtml + '<div class="ws-grid"');
+  el.innerHTML = html + koboStatusHtml;
 }
 
 function govRefreshUi_() {
