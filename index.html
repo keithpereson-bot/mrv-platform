@@ -4347,6 +4347,25 @@ body .table-filter-bar.has-extra .tbl-sn, body .table-filter-bar.has-extra .tbl-
 
 body .dash-chart-scroll { width:100%; overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; }
 body .dash-chart-box.is-wide { width:auto; }
+
+/* Chart tools: sort, top 12 / show all, fixed key + amount scale */
+body .card-header.dash-ch-head { display:flex !important; flex-direction:row !important; align-items:center !important; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+body .dash-chart-tools { display:flex !important; flex-direction:row !important; align-items:center; gap:8px; flex-wrap:wrap; margin-left:auto; width:auto !important; }
+body .dash-chart-tools > * { width:auto !important; flex:0 0 auto; margin:0 !important; }
+body .dash-sort { width:auto !important; min-width:0; height:30px; border:1px solid #CBD5E1; border-radius:8px; padding:0 8px; font-size:12.5px; background:#fff; color:#0F172A; }
+body .dash-showall { height:30px; font-size:12.5px !important; white-space:nowrap; }
+body .dash-ch-body { padding-top:8px !important; }
+body .dash-legend { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:12px; color:#334155; margin:0 0 8px 4px; }
+body .dash-legend span { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+body .dash-legend i { width:11px; height:11px; border-radius:3px; display:inline-block; }
+body .dash-chart-frame { position:relative; }
+body .dash-yaxis { position:absolute; left:0; top:0; z-index:2; display:none; pointer-events:none; background:#fff; }
+body .dash-yaxis.is-scrolled { box-shadow:6px 0 8px -6px rgba(15,23,42,.25); }
+@media (max-width:768px) {
+  body .dash-chart-tools { margin-left:0; width:100% !important; }
+  body .dash-chart-tools > .dash-sort { flex:1 1 auto; height:38px; font-size:14px; }
+  body .dash-showall { height:38px; }
+}
 </style>
 </head>
 <body>
@@ -4477,8 +4496,20 @@ body .dash-chart-box.is-wide { width:auto; }
       <div id="dashGov"></div>
       <div class="dash-charts">
         <div class="card dash-chart-card dash-chart-wide">
-          <div class="card-header"><div class="card-title">Budget, actuals &amp; variance by project</div><span class="badge badge-gray" id="dcBudgetSub"></span></div>
-          <div class="card-body"><div class="dash-chart-scroll"><div class="dash-chart-box" id="dcBudgetBox"><canvas id="dcBudget"></canvas></div></div></div>
+          <div class="card-header dash-ch-head"><div class="card-title">Budget, actuals &amp; variance by project</div>
+            <div class="dash-chart-tools">
+              <span class="badge badge-gray" id="dcBudgetSub"></span>
+              <select id="dcBudgetSort" class="dash-sort" aria-label="Sort projects">
+                <option value="budget">Sort: Budget</option><option value="actual">Sort: Actuals</option>
+                <option value="over">Sort: Over budget first</option><option value="az">Sort: A–Z</option>
+              </select>
+              <button type="button" class="btn btn-ghost btn-sm dash-showall" id="dcBudgetAll"></button>
+            </div></div>
+          <div class="card-body dash-ch-body">
+            <div class="dash-legend" id="dcBudgetLegend"></div>
+            <div class="dash-chart-frame"><canvas class="dash-yaxis" id="dcBudgetAxis"></canvas>
+              <div class="dash-chart-scroll"><div class="dash-chart-box" id="dcBudgetBox"><canvas id="dcBudget"></canvas></div></div></div>
+          </div>
         </div>
         <div class="card dash-chart-card dash-chart-wide">
           <div class="card-header"><div class="card-title">Actuals &amp; % share by cost summary</div><span class="badge badge-gray" id="dcCsSub"></span></div>
@@ -4489,8 +4520,20 @@ body .dash-chart-box.is-wide { width:auto; }
           <div class="card-body" style="padding:0"><div id="dcExh" class="dash-exh"></div></div>
         </div>
         <div class="card dash-chart-card">
-          <div class="card-header"><div class="card-title">Client SN requests vs KOBO</div><span class="badge badge-gray" title="Paid Enumerator Field Transport &amp; Airtime, matched with KOBO by Client SN and payee number">Value by project</span></div>
-          <div class="card-body"><div class="dash-chart-scroll"><div class="dash-chart-box" id="dcKoboBox"><canvas id="dcKobo"></canvas></div></div></div>
+          <div class="card-header dash-ch-head"><div class="card-title" title="Paid Enumerator Field Transport &amp; Airtime, matched with KOBO by Client SN and payee number">Client SN requests vs KOBO</div>
+            <div class="dash-chart-tools">
+              <span class="badge badge-gray" id="dcKoboSub"></span>
+              <select id="dcKoboSort" class="dash-sort" aria-label="Sort projects">
+                <option value="paid">Sort: Requests</option><option value="kobo">Sort: KOBO received</option>
+                <option value="loss">Sort: No KOBO first</option><option value="az">Sort: A–Z</option>
+              </select>
+              <button type="button" class="btn btn-ghost btn-sm dash-showall" id="dcKoboAll"></button>
+            </div></div>
+          <div class="card-body dash-ch-body">
+            <div class="dash-legend" id="dcKoboLegend"></div>
+            <div class="dash-chart-frame"><canvas class="dash-yaxis" id="dcKoboAxis"></canvas>
+              <div class="dash-chart-scroll"><div class="dash-chart-box" id="dcKoboBox"><canvas id="dcKobo"></canvas></div></div></div>
+          </div>
         </div>
       </div>
     </div>
@@ -6838,9 +6881,12 @@ function dashChart_(id, cfg) {
     ch.data = cfg.data; ch.options = cfg.options; ch.update('none');
     return;
   }
+  if (ch && ch.canvas !== cv) { try { ch.destroy(); } catch (e) {} ch = null; }
   if (ch) { try { ch.destroy(); } catch (e) {} }
   cfg.options.animation = false;
   _dashCharts[id] = new Chart(cv, cfg);
+  var axc = document.getElementById(id + 'Axis');
+  if (axc) { _dashCharts[id].$axisCanvas = axc; _dashCharts[id].draw(); }
 }
 function dashBoxHeight_(boxId, n, horizontal, perCat) {
   var b = document.getElementById(boxId);
@@ -6928,14 +6974,80 @@ function renderDashCostSummary_(C, cur, money, short) {
   dashChart_('dcCs', cfg);
   if (_dashCharts.dcCs) { _dashCharts.dcCs.$share = share; _dashCharts.dcCs.update('none'); }
 }
+// Per-chart view: sort + "top 12 / show all" (remembered on this device)
+var DASH_TOP_N = 12;
+var _dashView = (function() { try { return JSON.parse(localStorage.getItem('mrv_dash_view') || '{}') || {}; } catch (e) { return {}; } })();
+_dashView.budget = _dashView.budget || { sort: 'budget', all: false };
+_dashView.kobo = _dashView.kobo || { sort: 'paid', all: false };
+function dashViewSet_(chart, k, v) {
+  _dashView[chart][k] = v;
+  try { localStorage.setItem('mrv_dash_view', JSON.stringify(_dashView)); } catch (e) {}
+  renderDashboard();
+  if (k === 'all') { var sc = document.querySelector('#dc' + (chart === 'budget' ? 'Budget' : 'Kobo') + 'Box'); sc = sc && sc.parentElement; if (sc) sc.scrollLeft = 0; }
+}
+(function wireDashChartTools() {
+  var go = function() {
+    [['budget', 'dcBudget'], ['kobo', 'dcKobo']].forEach(function(x) {
+      var sel = document.getElementById(x[1] + 'Sort'), btn = document.getElementById(x[1] + 'All');
+      if (sel) sel.addEventListener('change', function() { dashViewSet_(x[0], 'sort', sel.value); });
+      if (btn) btn.addEventListener('click', function() { dashViewSet_(x[0], 'all', !_dashView[x[0]].all); });
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
+/** Sort, then keep the top 12 unless "show all" is on. Updates the badge + button. */
+function dashTopN_(chart, list, sorter, noun) {
+  var v = _dashView[chart], total = list.length;
+  list = list.slice().sort(sorter[v.sort] || sorter[Object.keys(sorter)[0]]);
+  var shown = (v.all || total <= DASH_TOP_N) ? list : list.slice(0, DASH_TOP_N);
+  var id = chart === 'budget' ? 'dcBudget' : 'dcKobo';
+  var sel = document.getElementById(id + 'Sort'); if (sel) sel.value = v.sort;
+  var btn = document.getElementById(id + 'All');
+  if (btn) {
+    btn.style.display = total > DASH_TOP_N ? '' : 'none';
+    btn.textContent = v.all ? 'Top ' + DASH_TOP_N + ' only' : 'Show all ' + total;
+  }
+  var sub = document.getElementById(id + 'Sub');
+  if (sub) sub.textContent = (shown.length < total ? 'Top ' + shown.length + ' of ' + total : total) + ' ' + noun + (total === 1 ? '' : 's') + (_dashF && dashFilterActive_() ? ' · filtered' : '');
+  return shown;
+}
+/** Colour key above the chart (stays put while the bars scroll). */
+function dashLegend_(id, items) {
+  var el = document.getElementById(id); if (!el) return;
+  el.innerHTML = items.map(function(it) { return '<span><i style="background:' + it[1] + '"></i>' + kpiEsc_(it[0]) + '</span>'; }).join('');
+}
+/** Keeps the amount scale visible: copies the chart's Y-axis strip into a fixed canvas on the left. */
+var dashFixedAxis_ = {
+  id: 'dashFixedAxis',
+  afterRender: function(chart) {
+    var ax = chart.$axisCanvas; if (!ax) return;
+    var box = chart.canvas.parentElement, sc = box && box.parentElement;
+    var wide = sc && sc.scrollWidth > sc.clientWidth + 2;
+    ax.style.display = wide ? 'block' : 'none';
+    if (!wide) return;
+    var w = Math.ceil(chart.chartArea.left), h = chart.height, dpr = chart.currentDevicePixelRatio || window.devicePixelRatio || 1;
+    ax.width = w * dpr; ax.height = h * dpr; ax.style.width = w + 'px'; ax.style.height = h + 'px';
+    var c = ax.getContext('2d');
+    c.fillStyle = '#fff'; c.fillRect(0, 0, ax.width, ax.height);
+    c.drawImage(chart.canvas, 0, 0, w * dpr, h * dpr, 0, 0, w * dpr, h * dpr);
+    ax.classList.toggle('is-scrolled', sc.scrollLeft > 4);
+    if (!sc.$axisWired) { sc.$axisWired = true; sc.addEventListener('scroll', function() { ax.classList.toggle('is-scrolled', sc.scrollLeft > 4); }, { passive: true }); }
+  }
+};
 function renderDashCharts_(C) {
   var cur = getDefaultCurrency();
   var by = {};
   var row = function(p) { return by[p] = by[p] || { project: p, budget: 0, actual: 0 }; };
   C.budgetLines.forEach(function(l) { row(l.project).budget += parseFloat(l.budgetedAmount) || 0; });
   C.requests.forEach(function(r) { if (r.status === 'Paid') row(r.project).actual += parseFloat(r.amount) || 0; });
-  var rows = Object.keys(by).map(function(k) { return by[k]; }).filter(function(r) { return r.budget || r.actual; })
-    .sort(function(a, b) { return (b.budget + b.actual) - (a.budget + a.actual); });
+  var allRows = Object.keys(by).map(function(k) { return by[k]; }).filter(function(r) { return r.budget || r.actual; });
+  var az = function(a, b) { return String(a.project).localeCompare(String(b.project)); };
+  var rows = dashTopN_('budget', allRows, {
+    budget: function(a, b) { return (b.budget - a.budget) || (b.actual - a.actual); },
+    actual: function(a, b) { return (b.actual - a.actual) || (b.budget - a.budget); },
+    over:   function(a, b) { return ((a.budget - a.actual) - (b.budget - b.actual)) || az(a, b); },
+    az: az
+  }, 'project');
   var labels = rows.map(function(r) { return r.project; });
   var horiz = false;   // projects on the X axis, amounts on the Y axis
   var money = function(v) { return cur + ' ' + fmt(v); };
@@ -6955,9 +7067,7 @@ function renderDashCharts_(C) {
     for (var k in extra) o[k] = extra[k];
     return o;
   };
-  var sub = document.getElementById('dcBudgetSub');
-  if (sub) sub.textContent = rows.length + ' project' + (rows.length === 1 ? '' : 's') + (C.filtered ? ' · filtered' : '') + ' · tap a bar to filter';
-  dashBoxHeight_('dcBudgetBox', labels.length, false, 96);
+  dashBoxHeight_('dcBudgetBox', labels.length, false, 84);
   var vr = rows.map(function(r) { return r.budget - r.actual; });
   var bOpts = base({});
   bOpts.plugins.tooltip = { callbacks: { label: function(c) {
@@ -6972,7 +7082,9 @@ function renderDashCharts_(C) {
     });
   };
   var barStyle = { borderRadius: 4, maxBarThickness: 40, categoryPercentage: .66, barPercentage: .95 };
-  dashChart_('dcBudget', { type: 'bar', data: { labels: labels, datasets: [
+  bOpts.plugins.legend = { display: false };
+  dashLegend_('dcBudgetLegend', [['Budget', '#1E4DB7'], ['Actuals', '#8764B8'], ['Variance — under budget', '#107C10'], ['Variance — over budget', '#D13438']]);
+  dashChart_('dcBudget', { type: 'bar', plugins: [dashFixedAxis_], data: { labels: labels, datasets: [
       Object.assign({ label: 'Budget', data: rows.map(function(r) { return r.budget; }), backgroundColor: '#1E4DB7' }, barStyle),
       Object.assign({ label: 'Actuals', data: rows.map(function(r) { return r.actual; }), backgroundColor: '#8764B8' }, barStyle),
       Object.assign({ label: 'Variance (red = over budget)', isVar: true, data: vr, backgroundColor: vr.map(function(v) { return v < 0 ? '#D13438' : '#107C10'; }) }, barStyle)] },
@@ -6980,7 +7092,14 @@ function renderDashCharts_(C) {
   renderDashExhaustion_(rows, cur);
   try { renderDashCostSummary_(C, cur, money, short); } catch (eCs) { console.warn('cost summary chart', eCs); }
   var roi = C.roi();
-  var kp = (roi.byProject || []).filter(function(p) { return p.paid.count; }).sort(function(a, b) { return b.paid.count - a.paid.count; });
+  var kpAll = (roi.byProject || []).filter(function(p) { return p.paid.count; });
+  var kaz = function(a, b) { return String(a.project).localeCompare(String(b.project)); };
+  var kp = dashTopN_('kobo', kpAll, {
+    paid: function(a, b) { return (b.paid.count - a.paid.count) || kaz(a, b); },
+    kobo: function(a, b) { return (b.value.count - a.value.count) || kaz(a, b); },
+    loss: function(a, b) { return (b.loss.count - a.loss.count) || (b.paid.count - a.paid.count) || kaz(a, b); },
+    az: kaz
+  }, 'project');
   var kl = kp.map(function(p) { return p.project; });
   var kh = false;
   dashBoxHeight_('dcKoboBox', kl.length, false, 80);
@@ -6989,7 +7108,9 @@ function renderDashCharts_(C) {
   var kAxisCat = { ticks: { font: { size: 11 }, autoSkip: false, maxRotation: 45 }, grid: { display: false } };
   kb.scales = kh ? { x: kAxisVal, y: kAxisCat } : { x: kAxisCat, y: kAxisVal };
   kb.plugins.tooltip = { callbacks: { label: function(c) { return ' ' + c.dataset.label + ': ' + c.raw; } } };
-  dashChart_('dcKobo', { type: 'bar', data: { labels: kl, datasets: [
+  kb.plugins.legend = { display: false };
+  dashLegend_('dcKoboLegend', [['Client SN requests (paid)', '#94A3B8'], ['KOBO received', '#107C10'], ['No KOBO (overdue)', '#D13438']]);
+  dashChart_('dcKobo', { type: 'bar', plugins: [dashFixedAxis_], data: { labels: kl, datasets: [
       { label: 'Client SN requests (paid)', data: kp.map(function(p) { return p.paid.count; }), backgroundColor: '#94A3B8', borderRadius: 4, maxBarThickness: 30, categoryPercentage: .55, barPercentage: .95 },
       { label: 'KOBO received', data: kp.map(function(p) { return p.value.count; }), backgroundColor: '#107C10', borderRadius: 4, maxBarThickness: 30, categoryPercentage: .55, barPercentage: .95 },
       { label: 'No KOBO (overdue)', data: kp.map(function(p) { return p.loss.count; }), backgroundColor: '#D13438', borderRadius: 4, maxBarThickness: 30, categoryPercentage: .55, barPercentage: .95 }] },
