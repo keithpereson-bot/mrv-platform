@@ -12581,9 +12581,9 @@ function _rebuildRequestsTableNow() {
   // Smart tables: search + status filter + pagination
   enableSmartTable('bodyDrafts', { placeholder:'Search requests...', pageSize:20, projectFilter:true, snDate:true,
     statusOptions:['Draft','Pending'] });
-  enableSmartTable('bodyQueue',  { placeholder:'Search queue...', pageSize:20, projectFilter:true, snDate:true,
+  enableSmartTable('bodyQueue',  { placeholder:'Search queue...', pageSize:20, projectFilter:true, snDate:true, dateBasis:'approved',
     statusOptions:['Approved'] });
-  enableSmartTable('bodyPaid',   { placeholder:'Search paid requests...', pageSize:20, projectFilter:true, snDate:true,
+  enableSmartTable('bodyPaid',   { placeholder:'Search paid requests...', pageSize:20, projectFilter:true, snDate:true, dateBasis:'paid',
     statusOptions:['Paid'] });
   try { renderGovTabs_(); } catch (eGt) {}
 }
@@ -15209,7 +15209,7 @@ function renderMyRejected_(rows) {
   var mc = document.getElementById('mineCount');
   if (mc) mc.textContent = rows.length + ' rejected';
   var html = rows.length ? rows.map(function(r) {
-    return '<tr data-project="' + esc(r.project) + '" data-status="Rejected" data-sn="' + esc(r.clientSN || '') + '" data-date="' + esc(r.rejectedAt || r.date || '') + '">'
+    return '<tr data-project="' + esc(r.project) + '" data-status="Rejected" data-sn="' + esc(r.clientSN || '') + '" data-date-submitted="' + esc(r.date || '') + '" data-date-rejected="' + esc(r.rejectedAt || '') + '">'
       + '<td style="font-family:ui-monospace,monospace;font-size:11.5px;font-weight:600;color:#1E4DB7">' + esc(r.refs.join(' + ')) + '</td>'
       + '<td style="font-weight:500">' + esc(r.project) + '</td>'
       + '<td>' + esc(r.clientName || '—') + (r.clientSN ? '<div style="font-size:10.5px;color:var(--muted)">SN ' + esc(r.clientSN) + '</div>' : '') + '</td>'
@@ -15228,12 +15228,14 @@ function renderMyRejected_(rows) {
     var el = document.getElementById(tid);
     if (!el) return;
     el.innerHTML = html;
-    try { enableSmartTable(tid, { placeholder: 'Search rejected requests...', pageSize: 15, projectFilter: true, snDate: true, statusOptions: ['Rejected'] }); } catch (e) {}
+    try { enableSmartTable(tid, { placeholder: 'Search rejected requests...', pageSize: 15, projectFilter: true, snDate: true, statusOptions: ['Rejected'] });
+    try { tblEnsureBasis_(tid, true); } catch (e) {} } catch (e) {}
   });
 }
 
 function filterHistory(filter) {
   _historyFilter = filter;
+  try { if (filter !== 'rejected') ['bodyMine', 'historyBody'].forEach(function(t) { tblEnsureBasis_(t, false); }); } catch (e) {}
 
   // Update filter button styles (legacy history view + mine tab)
   ['all','draft','approved','paid','rejected'].forEach(function(f) {
@@ -15724,7 +15726,8 @@ function paginateTable(tbodyId, pageSize) {
     projectFilter: prj ? (prj.value || prev.projectFilter || '') : (prev.projectFilter || ''),
     snFilter: _tblVal('snfilter-' + tbodyId, prev.snFilter),
     fromFilter: _tblVal('fromfilter-' + tbodyId, prev.fromFilter),
-    toFilter: _tblVal('tofilter-' + tbodyId, prev.toFilter)
+    toFilter: _tblVal('tofilter-' + tbodyId, prev.toFilter),
+    dateBasis: _tblVal('datebasis-' + tbodyId, prev.dateBasis)
   };
   if (psz) psz.value = String(pageSize);
 
@@ -15935,7 +15938,11 @@ function addTableFilter(tbodyId, placeholder, options) {
 
   // Optional Client SN + date range
   if (options.snDate) {
+    var bases = options.dateBases || [['submitted','Submitted'],['approved','Approved'],['paid','Paid']];
+    var defBasis = options.dateBasis || bases[0][0];
     html += '<input class="tbl-select tbl-sn" id="snfilter-'+tbodyId+'" data-tid="'+tbodyId+'" type="search" inputmode="numeric" placeholder="Client SN" autocomplete="off" oninput="filterTableExtra(this.dataset.tid)" title="Client SN">'
+      + '<span class="tbl-date-wrap tbl-basis-wrap"><label for="datebasis-'+tbodyId+'">Date</label><select class="tbl-select tbl-basis" id="datebasis-'+tbodyId+'" data-tid="'+tbodyId+'" data-def="'+defBasis+'" onchange="filterTableExtra(this.dataset.tid)" title="Which date From / To applies to">'
+      + bases.map(function(b){ return '<option value="'+b[0]+'"'+(b[0]===defBasis?' selected':'')+'>'+b[1]+'</option>'; }).join('') + '</select></span>'
       + '<span class="tbl-date-wrap"><label for="fromfilter-'+tbodyId+'">From</label><input class="tbl-select tbl-date" id="fromfilter-'+tbodyId+'" data-tid="'+tbodyId+'" type="date" onchange="filterTableExtra(this.dataset.tid)"></span>'
       + '<span class="tbl-date-wrap"><label for="tofilter-'+tbodyId+'">To</label><input class="tbl-select tbl-date" id="tofilter-'+tbodyId+'" data-tid="'+tbodyId+'" type="date" onchange="filterTableExtra(this.dataset.tid)"></span>';
   }
@@ -15971,6 +15978,14 @@ function filterTableStatus(tbodyId, value) {
   applyPageFilter(tbodyId);
 }
 
+/** The My Submissions table is shared by all its tabs: add/remove the "Rejected" date option as needed. */
+function tblEnsureBasis_(tid, rejectedTab) {
+  var sel = document.getElementById('datebasis-' + tid); if (!sel) return;
+  var has = !!sel.querySelector('option[value="rejected"]');
+  if (rejectedTab && !has) sel.insertAdjacentHTML('beforeend', '<option value="rejected">Rejected</option>');
+  if (!rejectedTab && has) { if (sel.value === 'rejected') sel.value = 'submitted'; sel.querySelector('option[value="rejected"]').remove(); }
+  if (_pageState[tid]) _pageState[tid].dateBasis = sel.value;
+}
 function _tblVal(id, fallback) { var el = document.getElementById(id); return el ? el.value.trim() : (fallback || ''); }
 function filterTableExtra(tbodyId) {
   var state = _pageState[tbodyId];
@@ -15979,6 +15994,7 @@ function filterTableExtra(tbodyId) {
   state.snFilter = _tblVal('snfilter-' + tbodyId, '');
   state.fromFilter = _tblVal('fromfilter-' + tbodyId, '');
   state.toFilter = _tblVal('tofilter-' + tbodyId, '');
+  state.dateBasis = _tblVal('datebasis-' + tbodyId, '');
   state.page = 1;
   var bar = document.getElementById('filterbar-' + tbodyId);
   if (bar) bar.classList.toggle('has-extra', !!(state.snFilter || state.fromFilter || state.toFilter));
@@ -16001,7 +16017,11 @@ function _rowSnDateOk(row, state) {
   if (!sq && !fr && !to) return true;
   var rec = _rowRecord(row);
   var sn = row.getAttribute('data-sn'); if (sn == null) sn = rec ? rec.clientSN : '';
-  var dt = row.getAttribute('data-date'); if (dt == null) dt = rec ? (rec.status === 'Paid' ? (rec.paidAt || rec.date) : rec.date) : '';
+  // From / To apply to the chosen date: submitted, approved, paid (or rejected)
+  var basis = state.dateBasis || 'submitted';
+  var dt = row.getAttribute('data-date-' + basis);
+  if (dt == null && rec) dt = basis === 'approved' ? rec.approvedAt : basis === 'paid' ? rec.paidAt : basis === 'rejected' ? rec.rejectedAt : rec.date;
+  if (dt == null && basis === 'submitted') dt = row.getAttribute('data-date');
   if (sq) {
     var key = function(x) { return (typeof mrvSnKey_ === 'function') ? mrvSnKey_(x) : String(x || '').replace(/^0+/, ''); };
     var a = key(sn), q = key(sq);
@@ -16050,13 +16070,14 @@ function clearFilter(tbodyId) {
   var pr = document.getElementById('projectfilter-' + tbodyId);
   if (pr) pr.value = '';
   ['snfilter-', 'fromfilter-', 'tofilter-'].forEach(function(pfx) { var x = document.getElementById(pfx + tbodyId); if (x) x.value = ''; });
+  var db = document.getElementById('datebasis-' + tbodyId); if (db) db.value = db.getAttribute('data-def') || db.options[0].value;
   var fb = document.getElementById('filterbar-' + tbodyId); if (fb) fb.classList.remove('has-extra');
   var state = _pageState[tbodyId];
   if (state) {
     state.filter = '';
     state.statusFilter = '';
     state.projectFilter = '';
-    state.snFilter = ''; state.fromFilter = ''; state.toFilter = '';
+    state.snFilter = ''; state.fromFilter = ''; state.toFilter = ''; state.dateBasis = db ? db.value : '';
     state.page = 1;
   }
   filterTable(tbodyId, '');
