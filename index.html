@@ -4255,6 +4255,48 @@ body #view-users .usr-tab-actions .btn-primary { background:#fff !important; col
   body #view-users .usr-tab-actions { margin-left:0 !important; width:100%; justify-content:flex-start; }
   body #view-users .usr-tab-actions .btn { flex:1 1 auto; justify-content:center; }
 }
+
+/* KPI numbers are links to their records */
+body .stat-card[data-kpi] .stat-value, body .stat-card[data-kpi-go] .stat-value { cursor:pointer; display:inline-block; text-decoration:underline; text-decoration-style:dotted; text-decoration-color:#94A3B8; text-underline-offset:4px; text-decoration-thickness:1.5px; }
+body .stat-card[data-kpi] .stat-value:hover, body .stat-card[data-kpi-go] .stat-value:hover,
+body .stat-card[data-kpi] .stat-value:focus-visible, body .stat-card[data-kpi-go] .stat-value:focus-visible { text-decoration-style:solid; text-decoration-color:#1E4DB7; outline:none; }
+.kpi-drill-ov { position:fixed; inset:0; z-index:10040; background:rgba(15,23,42,.5); display:none; align-items:center; justify-content:center; padding:20px; }
+.kpi-drill { background:#fff; border-radius:14px; width:min(1000px,100%); max-height:88vh; display:flex; flex-direction:column; box-shadow:0 24px 60px rgba(0,0,0,.3); overflow:hidden; color:#0F172A; }
+.kpi-drill-h { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:16px 18px 10px; border-bottom:1px solid #E2E8F0; }
+.kpi-drill-t { font-size:17px; font-weight:700; }
+.kpi-drill-s { font-size:13px; color:#475569; margin-top:3px; }
+.kpi-drill-x { border:none; background:#F1F5F9; width:34px; height:34px; border-radius:9px; font-size:22px; line-height:1; cursor:pointer; color:#334155; flex-shrink:0; }
+.kpi-drill-tools { padding:10px 18px 0; }
+.kpi-drill-q { width:100%; box-sizing:border-box; height:40px; border:1px solid #CBD5E1; border-radius:9px; padding:0 12px; font-size:14px; }
+.kpi-drill-note { margin:10px 18px 0; padding:8px 12px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; font-size:12.5px; color:#475569; }
+.kpi-drill-body { overflow:auto; padding:10px 18px; flex:1; }
+.kpi-drill-tbl { width:100%; border-collapse:collapse; font-size:13px; min-width:0 !important; }
+.kpi-drill-tbl th { position:sticky; top:0; background:#F8FAFC; text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.03em; color:#475569; padding:8px 10px; border-bottom:1px solid #E2E8F0; white-space:nowrap; }
+.kpi-drill-tbl td { padding:8px 10px; border-bottom:1px solid #F1F5F9; vertical-align:top; }
+.kpi-drill-tbl .num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.kpi-drill-tbl tfoot td { font-weight:700; border-top:2px solid #CBD5E1; border-bottom:none; background:#fff; }
+.kpi-drill-ref { font-family:ui-monospace,monospace; font-size:12px; color:#1E4DB7; white-space:nowrap; }
+.kpi-drill-link { cursor:pointer; }
+.kpi-drill-link:hover td { background:#EFF4FF; }
+.kpi-drill-link td:first-child { text-decoration:underline; }
+.kpi-drill-empty { text-align:center; color:#64748B; padding:24px !important; }
+.kpi-drill-f { display:flex; align-items:center; gap:8px; padding:12px 18px; border-top:1px solid #E2E8F0; }
+@media (max-width:768px) {
+  .kpi-drill-ov { padding:0; }
+  .kpi-drill { width:100vw; height:100dvh; max-height:none; border-radius:0; }
+  .kpi-drill-f .btn { min-height:44px; }
+  /* rows become cards so nothing is cut off */
+  .kpi-drill-tbl thead { display:none; }
+  .kpi-drill-tbl, .kpi-drill-tbl tbody, .kpi-drill-tbl tfoot { display:block; width:100%; }
+  .kpi-drill-tbl tr { display:block; border:1px solid #E2E8F0 !important; border-radius:10px; margin-bottom:10px; padding:8px 12px; background:#fff; }
+  .kpi-drill-tbl td { display:flex !important; justify-content:space-between; gap:12px; border:none !important; padding:4px 0 !important; background:none !important; font-size:14px; text-align:right; }
+  .kpi-drill-tbl td::before { content:attr(data-label); color:#64748B; font-size:12.5px; text-align:left; flex-shrink:0; }
+  .kpi-drill-tbl td.num { font-weight:700; font-size:15px; border-top:1px dashed #E2E8F0 !important; margin-top:4px; padding-top:8px !important; }
+  .kpi-drill-tbl td.kpi-drill-empty, .kpi-drill-tbl tfoot td { display:block !important; text-align:center; }
+  .kpi-drill-tbl td.kpi-drill-empty::before, .kpi-drill-tbl tfoot td::before { content:none; }
+  .kpi-drill-tbl tfoot tr { display:flex; justify-content:space-between; background:#F8FAFC; }
+  .kpi-drill-tbl tfoot td { font-size:15px; }
+}
 </style>
 </head>
 <body>
@@ -6578,16 +6620,16 @@ function renderDashboard() {
   var availableCash = prfPaidIn - utilised;
   var cur0 = getDefaultCurrency();
   document.getElementById('dashStats').innerHTML =
-    '<div class="stat-card"><div class="stat-label">Total Budget</div>'
+    '<div class="stat-card" data-kpi="budget"><div class="stat-label">Total Budget</div>'
       +'<div class="stat-value teal">'+fmtK(budgeted, cur0)+'</div>'
       +'<div class="stat-sub">'+budgetLines.length+' lines · '+getProjects().length+' project(s)</div></div>'
-    +'<div class="stat-card"><div class="stat-label">Funds paid in (PRFs)</div>'
+    +'<div class="stat-card" data-kpi="prfPaid"><div class="stat-label">Funds paid in (PRFs)</div>'
       +'<div class="stat-value teal">'+fmtK(prfPaidIn, cur0)+'</div>'
       +'<div class="stat-sub">Sum of Marked paid PRFs</div></div>'
-    +'<div class="stat-card"><div class="stat-label">Actuals</div>'
+    +'<div class="stat-card" data-kpi="actuals"><div class="stat-label">Actuals</div>'
       +'<div class="stat-value purple">'+fmtK(utilised, cur0)+'</div>'
       +'<div class="stat-sub">Expenditure recorded</div></div>'
-    +'<div class="stat-card"><div class="stat-label">Available cash</div>'
+    +'<div class="stat-card" data-kpi="cash"><div class="stat-label">Available cash</div>'
       +'<div class="stat-value gold">'+fmtK(availableCash, cur0)+'</div>'
       +'<div class="stat-sub">Paid in − actuals</div></div>';
 
@@ -6694,16 +6736,16 @@ function renderReconciliation() {
   var pendReqs = requestsStore.filter(function(r){ return r.status==='Pending'||r.status==='Draft'; });
 
   document.getElementById('reconStats').innerHTML =
-    '<div class="stat-card"><div class="stat-label">Total Budget</div>'
+    '<div class="stat-card" data-kpi="budget"><div class="stat-label">Total Budget</div>'
       +'<div class="stat-value teal">'+fmtK(budgeted, getDefaultCurrency())+'</div>'
       +'<div class="stat-sub">SMT approved across all projects</div></div>'
-    +'<div class="stat-card"><div class="stat-label">Money Loaded</div>'
+    +'<div class="stat-card" data-kpi="loaded"><div class="stat-label">Money Loaded</div>'
       +'<div class="stat-value teal">'+fmtK(loaded,   getDefaultCurrency())+'</div>'
       +'<div class="stat-sub">Disbursed to field wallets</div></div>'
-    +'<div class="stat-card"><div class="stat-label">Total Paid Out</div>'
+    +'<div class="stat-card" data-kpi="actuals"><div class="stat-label">Total Paid Out</div>'
       +'<div class="stat-value purple">'+fmtK(utilised, getDefaultCurrency())+'</div>'
       +'<div class="stat-sub">'+paidReqs.length+' approved requests</div></div>'
-    +'<div class="stat-card"><div class="stat-label">Advance Balance</div>'
+    +'<div class="stat-card" data-kpi="advance"><div class="stat-label">Advance Balance</div>'
       +'<div class="stat-value gold" style="color:'+( balance<0?'var(--danger)':'')+'">'+fmtK(balance,  getDefaultCurrency())+'</div>'
       +'<div class="stat-sub">'+pendReqs.length+' pending / draft</div></div>';
 
@@ -6923,21 +6965,22 @@ function renderBudgetView() {
   var allPct    = allTotal ? Math.round(allActual/allTotal*100) : 0;
   var topCcy    = rows[0] ? rows[0].ccy : 'KES';
 
+  window._kpiProjRows = rows;
   var statsEl = document.getElementById('budgetStatsRow');
   if (statsEl) {
     var usageClr = allPct>85?'var(--danger)':allPct>60?'var(--warn)':'var(--ink)';
     var remainClr = allRemain<0?'var(--danger)':'var(--success)';
     statsEl.innerHTML =
-      '<div class="stat-card"><div class="stat-label">Total Approved</div>'
+      '<div class="stat-card" data-kpi="budget"><div class="stat-label">Total Approved</div>'
         +'<div class="stat-value teal">'+fmtK(allTotal,topCcy)+'</div>'
         +'<div class="stat-sub">'+budgetLines.length+' lines · '+rows.length+' project'+(rows.length===1?'':'s')+'</div></div>'
-      +'<div class="stat-card kpi-spent"><div class="stat-label">Spent to Date</div>'
+      +'<div class="stat-card kpi-spent" data-kpi="projSpent"><div class="stat-label">Spent to Date</div>'
         +'<div class="stat-value" style="color:#8764B8">'+fmtK(allActual,topCcy)+'</div>'
         +'<div class="stat-sub">Paid requests only</div></div>'
-      +'<div class="stat-card kpi-remain"><div class="stat-label">Remaining</div>'
+      +'<div class="stat-card kpi-remain" data-kpi="projRemain"><div class="stat-label">Remaining</div>'
         +'<div class="stat-value" style="color:'+remainClr+'">'+fmtK(Math.abs(allRemain),topCcy)+'</div>'
         +'<div class="stat-sub">'+(allRemain<0?'Over budget':'Available')+'</div></div>'
-      +'<div class="stat-card kpi-usage"><div class="stat-label">Usage</div>'
+      +'<div class="stat-card kpi-usage" data-kpi="projUsage"><div class="stat-label">Usage</div>'
         +'<div class="stat-value" style="color:'+usageClr+'">'+allPct+'%</div>'
         +'<div class="stat-sub"><div class="progress-wrap" style="margin-top:8px"><div class="progress-fill" style="width:'+Math.min(100,allPct)+'%;background:'+(allPct>85?'var(--danger)':allPct>60?'var(--warn)':'var(--amber)')+'"></div></div></div></div>';
   }
@@ -10241,6 +10284,220 @@ document.addEventListener('click', function(e) {
     }, 20);
   }
 });
+
+
+// ==============================================================
+// KPI DRILL-DOWN — every KPI number opens the records behind it
+// ==============================================================
+function kpiEsc_(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function kpiWhen_(v) { if (v == null || v === '') return '—'; try { return fmtDateTime_(typeof v === 'number' ? new Date(v).toISOString() : v); } catch (e) { return String(v); } }
+function kpiReqRows_(list) {
+  return list.map(function(r) {
+    return { cells: [r.bundleRef || r.ref, r.project, (r.costSummary || '') + (r.costItem ? ' · ' + r.costItem : ''), r.requester || '', kpiWhen_(r.paidAt || r.approvedAt || r.date)], amount: parseFloat(r.amount) || 0 };
+  });
+}
+var KPI_STATE_LABEL = { value: 'KOBO received', late: 'KOBO late', loss: 'No KOBO — overdue', review: 'Justification in review',
+  justified: 'Justified', recovered: 'Recover from stipend', pending: 'Awaiting KOBO' };
+function kpiUnitRows_(units) {
+  return units.map(function(u) {
+    var st = KPI_STATE_LABEL[u.state] || u.state;
+    if (u.state === 'pending' && u.dueAt) st += ' · due ' + kpiWhen_(u.dueAt);
+    if ((u.state === 'value' || u.state === 'late') && u.koboAt) st += ' · ' + kpiWhen_(u.koboAt);
+    return { cells: [u.refs.join(' + '), u.project, u.clientSN || '—', u.requester || '', kpiWhen_(u.paidAt), st], amount: u.amount || 0 };
+  });
+}
+/** Build the drill-down for one KPI: { title, cols, rows:[{cells,amount}], note, go:{label,fn} } */
+function kpiDataset_(key) {
+  var cur = getDefaultCurrency();
+  var paid = (requestsStore || []).filter(function(r) { return r.status === 'Paid'; });
+  var REQ_COLS = ['Ref', 'Project', 'Cost line', 'Requester', 'Paid / date'];
+  var UNIT_COLS = ['Refs', 'Project', 'Client SN', 'Requester', 'Paid at', 'KOBO status'];
+  var goPaid = { label: 'Open Paid requests', view: 'requests', fn: function() { showView('requests'); try { switchReqTab('paid'); } catch (e) {} } };
+  var goBudgets = { label: 'Open Projects', view: 'budgets', fn: function() { showView('budgets'); } };
+  var goPrf = { label: 'Open Documents (PRFs)', view: 'prf', fn: function() { showView('prf'); } };
+  var goFunds = { label: 'Open Funds', view: 'funds', fn: function() { showView('funds'); } };
+  var goRejects = { label: 'Open Rejects', view: 'requests', fn: function() { showView('requests'); try { switchReqTab('rejects'); } catch (e) {} } };
+  var projTable = function(title, sortKey) {
+    var rows = (window._kpiProjRows || []).slice();
+    if (sortKey === 'remain') rows.sort(function(a, b) { return a.remain - b.remain; });
+    if (sortKey === 'pct') rows.sort(function(a, b) { return b.pct - a.pct; });
+    if (sortKey === 'actual') rows.sort(function(a, b) { return b.actual - a.actual; });
+    return { title: title, cols: ['Project', 'Type', 'Budget', 'Spent', 'Remaining', 'Usage'], amountCol: sortKey === 'remain' ? 'Remaining' : 'Spent',
+      rows: rows.map(function(r) {
+        return { cells: [r.project, r.type, fmt(r.total), fmt(r.actual), (r.remain < 0 ? '-' : '') + fmt(Math.abs(r.remain)), r.pct + '%'],
+                 amount: sortKey === 'remain' ? r.remain : r.actual };
+      }), go: goBudgets };
+  };
+  switch (key) {
+    case 'budget':
+      return { title: 'Total budget — budget lines', cols: ['Project', 'Type', 'Category', 'Cost line', 'Item'], amountCol: 'Budgeted',
+        rows: (budgetLines || []).map(function(l) { return { cells: [l.project, l.type, l.category, l.costSummary, l.costItem || ''], amount: parseFloat(l.budgetedAmount) || 0 }; }), go: goBudgets };
+    case 'prfPaid':
+      return { title: 'Funds paid in — PRFs marked paid', cols: ['PRF #', 'Project', 'Requestor', 'Date'], amountCol: 'Amount',
+        rows: (prfStore || []).filter(function(p) { return p && String(p.status || '').toLowerCase() === 'paid'; }).map(function(p) {
+          var lineSum = 0; (p.lines || []).forEach(function(ln) { lineSum += parseFloat(ln.amount) || 0; });
+          return { cells: [p.ref || '', p.project || '', p.requestor || '', p.date || ''], amount: parseFloat(p.total) > 0 ? parseFloat(p.total) : lineSum };
+        }), go: goPrf };
+    case 'actuals':
+      return { title: 'Actuals — paid requests', cols: REQ_COLS, amountCol: 'Amount', rows: kpiReqRows_(paid), go: goPaid };
+    case 'cash': {
+      var inn = (typeof prfTotalPaidIn === 'function') ? prfTotalPaidIn() : 0, out = totalActuals();
+      return { title: 'Available cash = paid in − actuals', cols: ['Item', 'Records'], amountCol: 'Amount', noTotal: false,
+        rows: [{ cells: ['Funds paid in (PRFs marked paid)', (prfStore || []).filter(function(p) { return p && String(p.status || '').toLowerCase() === 'paid'; }).length + ' PRF(s)'], amount: inn, drill: 'prfPaid' },
+               { cells: ['Less: actuals (paid requests)', paid.length + ' request(s)'], amount: -out, drill: 'actuals' }], go: goPrf };
+    }
+    case 'loaded': {
+      var lr = [];
+      document.querySelectorAll('#fundsLedger tr').forEach(function(tr) {
+        var c = tr.querySelectorAll('td'); if (c.length < 2) return;
+        lr.push({ cells: [c[0].textContent.trim(), c.length > 2 ? c[2].textContent.trim() : ''], amount: parseFloat(String(c[1].textContent).replace(/[^0-9.-]/g, '')) || 0 });
+      });
+      return { title: 'Money loaded — funds ledger', cols: ['Entry', 'Details'], amountCol: 'Amount', rows: lr, go: goFunds,
+        note: lr.length ? '' : 'No funds have been loaded yet, so the card shows the total budget instead.' };
+    }
+    case 'advance': {
+      var pend = (requestsStore || []).filter(function(r) { return r.status === 'Pending' || r.status === 'Draft'; });
+      return { title: 'Advance balance = money loaded − paid out', cols: ['Item', 'Records'], amountCol: 'Amount',
+        rows: [{ cells: ['Money loaded', ''], amount: totalLoaded(), drill: 'loaded' },
+               { cells: ['Less: paid out', paid.length + ' request(s)'], amount: -totalActuals(), drill: 'actuals' }],
+        note: pend.length + ' request(s) are still pending / draft and not yet counted.', go: goFunds };
+    }
+    case 'projSpent':  return projTable('Spent to date by project', 'actual');
+    case 'projRemain': return projTable('Remaining budget by project', 'remain');
+    case 'projUsage':  return projTable('Budget usage by project', 'pct');
+  }
+  if (key.indexOf('gov') === 0) {
+    var roi = govRoi_(), U = roi.units || [];
+    var pick = function(states) { return U.filter(function(u) { return states.indexOf(u.state) !== -1; }); };
+    var excessPaid = function(dec) {
+      return paid.filter(function(r) { var t = String(r.isExcess).toLowerCase(); return (r.isExcess === true || t === 'true' || t === 'yes' || t === '1') && String(r.excessDecision || '').toLowerCase() === dec; });
+    };
+    switch (key) {
+      case 'govRoi':
+        return { title: 'ROI rate — resolved paid facilitations', cols: UNIT_COLS, amountCol: 'Amount', rows: kpiUnitRows_(pick(['value', 'late', 'loss', 'review', 'justified', 'recovered'])), go: goPaid,
+          note: 'ROI = value delivered ÷ these resolved facilitations (awaiting-KOBO ones are left out until their window closes).' };
+      case 'govValue':   return { title: 'Value delivered — paid with a KOBO survey', cols: UNIT_COLS, amountCol: 'Amount', rows: kpiUnitRows_(pick(['value', 'late'])), go: goPaid };
+      case 'govLoss': {
+        var inRev = pick(['review']);
+        return { title: 'Loss — no KOBO survey after the window', cols: UNIT_COLS, amountCol: 'Amount', rows: kpiUnitRows_(pick(['loss'])), go: goPaid,
+          note: inRev.length ? inRev.length + ' more item(s) have a justification in review and are not counted here until it is decided.' : '' };
+      }
+      case 'govPending': return { title: 'Awaiting KOBO — still inside the window', cols: UNIT_COLS, amountCol: 'Amount', rows: kpiUnitRows_(pick(['pending'])), go: goPaid };
+      case 'govAvoided':
+        return { title: 'Costs avoided — rejected requests', cols: ['Ref', 'Project', 'Requester', 'Rejected', 'Reason'], amountCol: 'Amount', go: goRejects,
+          rows: (govStore.rejects || []).map(function(r) { return { cells: [r.bundleRef || r.ref, r.project, r.requester || '', kpiWhen_(r.rejectedAt) + (r.rejectedBy ? ' · ' + r.rejectedBy : ''), r.rejectReason || ''], amount: parseFloat(r.amount) || 0 }; }) };
+      case 'govSavings':
+        return { title: 'Cost savings — to recover from stipends', cols: ['Ref / refs', 'Project', 'Why', 'Requester', 'Paid at'], amountCol: 'Amount', go: goPaid,
+          rows: excessPaid('recover').map(function(r) { return { cells: [r.bundleRef || r.ref, r.project, 'Excess — approved & recover', r.requester || '', kpiWhen_(r.paidAt)], amount: parseFloat(r.amount) || 0 }; })
+            .concat(pick(['recovered']).map(function(u) { return { cells: [u.refs.join(' + '), u.project, 'No-KOBO justification rejected', u.requester || '', kpiWhen_(u.paidAt)], amount: u.amount || 0 }; })) };
+      case 'govExtra':
+        return { title: 'Extra cost — excess approved, not recovered', cols: REQ_COLS, amountCol: 'Amount', rows: kpiReqRows_(excessPaid('norecover')), go: goPaid };
+      case 'govNet': {
+        var sv = kpiDataset_('govSavings'), ex = kpiDataset_('govExtra');
+        return { title: 'Net savings = cost savings − extra cost', cols: ['Ref / refs', 'Project', 'Type', 'Requester'], amountCol: 'Amount', go: goPaid,
+          rows: sv.rows.map(function(r) { return { cells: [r.cells[0], r.cells[1], 'Saving · ' + r.cells[2], r.cells[3]], amount: r.amount }; })
+            .concat(ex.rows.map(function(r) { return { cells: [r.cells[0], r.cells[1], 'Extra cost', r.cells[3]], amount: -r.amount }; })) };
+      }
+    }
+  }
+  return null;
+}
+var _kpiCur = null;
+function openKpiDrill_(key) {
+  var d = kpiDataset_(key);
+  if (!d) return;
+  _kpiCur = { key: key, d: d };
+  var ov = document.getElementById('kpiDrillOv');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'kpiDrillOv';
+    ov.className = 'kpi-drill-ov';
+    ov.innerHTML = '<div class="kpi-drill" role="dialog" aria-modal="true">'
+      + '<div class="kpi-drill-h"><div><div class="kpi-drill-t"></div><div class="kpi-drill-s"></div></div><button type="button" class="kpi-drill-x" aria-label="Close">×</button></div>'
+      + '<div class="kpi-drill-tools"><input type="search" class="kpi-drill-q" placeholder="Search these records…" autocomplete="off"></div>'
+      + '<div class="kpi-drill-note"></div>'
+      + '<div class="kpi-drill-body"></div>'
+      + '<div class="kpi-drill-f"><button type="button" class="btn btn-ghost kpi-drill-csv">Download CSV</button><span style="flex:1"></span><button type="button" class="btn btn-primary kpi-drill-go"></button></div></div>';
+    document.body.appendChild(ov);
+    var close = function() { ov.style.display = 'none'; };
+    ov.addEventListener('click', function(e) { if (e.target === ov) close(); });
+    ov.querySelector('.kpi-drill-x').addEventListener('click', close);
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && ov.style.display === 'flex') close(); });
+    ov.querySelector('.kpi-drill-q').addEventListener('input', function() { renderKpiDrill_(); });
+    ov.querySelector('.kpi-drill-csv').addEventListener('click', function() { kpiDrillCsv_(); });
+    ov.querySelector('.kpi-drill-go').addEventListener('click', function() { var g = _kpiCur && _kpiCur.d.go; close(); if (g) g.fn(); });
+    ov.querySelector('.kpi-drill-body').addEventListener('click', function(e) {
+      var tr = e.target.closest && e.target.closest('tr[data-drill]');
+      if (tr) openKpiDrill_(tr.getAttribute('data-drill'));
+    });
+  }
+  ov.querySelector('.kpi-drill-q').value = '';
+  ov.querySelector('.kpi-drill-t').textContent = d.title;
+  ov.querySelector('.kpi-drill-note').textContent = d.note || '';
+  ov.querySelector('.kpi-drill-note').style.display = d.note ? '' : 'none';
+  var go = ov.querySelector('.kpi-drill-go');
+  var can = d.go && (typeof canAccessView !== 'function' || canAccessView((currentUser && currentUser.role) || 'requester', d.go.view));
+  go.style.display = can ? '' : 'none';
+  if (d.go) go.textContent = d.go.label + ' →';
+  renderKpiDrill_();
+  ov.style.display = 'flex';
+}
+function renderKpiDrill_() {
+  var ov = document.getElementById('kpiDrillOv'); if (!ov || !_kpiCur) return;
+  var d = _kpiCur.d, cur = getDefaultCurrency();
+  var q = ov.querySelector('.kpi-drill-q').value.trim().toLowerCase();
+  var rows = d.rows.filter(function(r) { return !q || r.cells.join(' ').toLowerCase().indexOf(q) !== -1; });
+  var total = rows.reduce(function(s, r) { return s + (r.amount || 0); }, 0);
+  ov.querySelector('.kpi-drill-s').textContent = rows.length + ' record' + (rows.length === 1 ? '' : 's') + (q ? ' (filtered from ' + d.rows.length + ')' : '')
+    + ' · ' + cur + ' ' + (total < 0 ? '-' : '') + fmt(Math.abs(total));
+  var MAX = 500;
+  var html = '<table class="kpi-drill-tbl"><thead><tr>' + d.cols.map(function(c) { return '<th>' + kpiEsc_(c) + '</th>'; }).join('')
+    + (d.cols.indexOf(d.amountCol) === -1 ? '<th class="num">' + kpiEsc_(d.amountCol) + '</th>' : '') + '</tr></thead><tbody>';
+  if (!rows.length) html += '<tr><td colspan="' + (d.cols.length + 1) + '" class="kpi-drill-empty">' + (q ? 'No records match your search.' : 'No records behind this number yet.') + '</td></tr>';
+  rows.slice(0, MAX).forEach(function(r) {
+    html += '<tr' + (r.drill ? ' data-drill="' + r.drill + '" class="kpi-drill-link" title="Show these records"' : '') + '>'
+      + r.cells.map(function(c, i) { return '<td data-label="' + kpiEsc_(d.cols[i]) + '"' + (i === 0 ? ' class="kpi-drill-ref"' : '') + '>' + kpiEsc_(c === '' ? '—' : c) + '</td>'; }).join('')
+      + (d.cols.indexOf(d.amountCol) === -1 ? '<td class="num" data-label="' + kpiEsc_(d.amountCol) + '">' + (r.amount < 0 ? '-' : '') + fmt(Math.abs(r.amount || 0)) + '</td>' : '') + '</tr>';
+  });
+  if (rows.length > MAX) html += '<tr><td colspan="' + (d.cols.length + 1) + '" class="kpi-drill-empty">Showing the first ' + MAX + ' — search or download CSV for the rest.</td></tr>';
+  html += '</tbody>';
+  if (rows.length && d.cols.indexOf(d.amountCol) === -1) html += '<tfoot><tr><td colspan="' + d.cols.length + '">Total</td><td class="num">' + (total < 0 ? '-' : '') + fmt(Math.abs(total)) + '</td></tr></tfoot>';
+  ov.querySelector('.kpi-drill-body').innerHTML = html + '</table>';
+}
+function kpiDrillCsv_() {
+  if (!_kpiCur) return;
+  var d = _kpiCur.d, q = (document.querySelector('#kpiDrillOv .kpi-drill-q') || {}).value || '';
+  q = q.trim().toLowerCase();
+  var rows = d.rows.filter(function(r) { return !q || r.cells.join(' ').toLowerCase().indexOf(q) !== -1; });
+  var esc = function(v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  var lines = [d.cols.concat(d.cols.indexOf(d.amountCol) === -1 ? [d.amountCol] : []).map(esc).join(',')];
+  rows.forEach(function(r) { lines.push(r.cells.concat(d.cols.indexOf(d.amountCol) === -1 ? [r.amount] : []).map(esc).join(',')); });
+  var blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'FACILI_' + _kpiCur.key + '_' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(a); a.click(); setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+// One handler for every KPI card on every page (cards are re-rendered often)
+document.addEventListener('click', function(e) {
+  var v = e.target && e.target.closest && e.target.closest('.stat-card[data-kpi] .stat-value, .stat-card[data-kpi-go] .stat-value');
+  if (!v) return;
+  var card = v.closest('.stat-card');
+  e.preventDefault();
+  if (card.hasAttribute('data-kpi-go')) { try { filterHistory(card.getAttribute('data-kpi-go')); } catch (er) {} return; }
+  openKpiDrill_(card.getAttribute('data-kpi'));
+});
+document.addEventListener('keydown', function(e) {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  var v = e.target && e.target.closest && e.target.closest('.stat-card[data-kpi] .stat-value, .stat-card[data-kpi-go] .stat-value');
+  if (v) { e.preventDefault(); v.click(); }
+});
+// Make KPI numbers focusable links for keyboard users
+new MutationObserver(function() {
+  document.querySelectorAll('.stat-card[data-kpi] .stat-value:not([tabindex]), .stat-card[data-kpi-go] .stat-value:not([tabindex])').forEach(function(v) {
+    v.setAttribute('tabindex', '0'); v.setAttribute('role', 'link'); v.setAttribute('title', 'View the records behind this number');
+  });
+}).observe(document.documentElement, { childList: true, subtree: true });
 
 // ── Live form settings (no refresh needed) ───────────────
 var _cfgStampSeen = (function(){ try { return parseInt(localStorage.getItem('mrv_cfg_at') || '0', 10) || 0; } catch(e) { return 0; } })();
@@ -13806,22 +14063,22 @@ function renderGovDashboard_() {
   var k = roi.kpis;
   var cur = getDefaultCurrency();
   var pct = function(x) { return x == null ? '—' : Math.round(x * 100) + '%'; };
-  var card = function(label, val, sub, color, tip) {
-    return '<div class="stat-card"' + (tip ? ' title="' + govEsc_(tip) + '"' : '') + '><div class="stat-label">' + label + '</div>'
+  var card = function(label, val, sub, color, tip, kpi) {
+    return '<div class="stat-card"' + (kpi ? ' data-kpi="' + kpi + '"' : '') + (tip ? ' title="' + govEsc_(tip) + '"' : '') + '><div class="stat-label">' + label + '</div>'
       + '<div class="stat-value" style="color:' + color + '">' + val + '</div><div class="stat-sub">' + sub + '</div></div>';
   };
   var netSav = (k.costSavings.amount || 0) - (k.extraCost.amount || 0);
   var html = '<div class="stats gov-kpis">'
-    + card('ROI rate', pct(k.roiRate), 'Value ÷ resolved paid', 'var(--brand)', 'Share of paid facilitations (past the KOBO window) that produced a survey')
-    + card('Value delivered', fmtK(k.value.amount, cur), k.value.count + ' paid with KOBO' + (k.late.count ? ' · ' + k.late.count + ' late' : ''), 'var(--success)')
+    + card('ROI rate', pct(k.roiRate), 'Value ÷ resolved paid', 'var(--brand)', 'Share of paid facilitations (past the KOBO window) that produced a survey', 'govRoi')
+    + card('Value delivered', fmtK(k.value.amount, cur), k.value.count + ' paid with KOBO' + (k.late.count ? ' · ' + k.late.count + ' late' : ''), 'var(--success)', '', 'govValue')
     + card('Loss — no KOBO', fmtK(k.loss.amount, cur), k.loss.count + ' overdue · ' + k.underReview.count + ' in review · ' + k.flaggedRequesters + ' flagged', 'var(--danger)',
-        k.flaggedRequesters + ' flagged requester(s) · ' + k.overLimit.count + ' over-limit facilitation(s)')
-    + card('Awaiting KOBO', fmtK(k.pending.amount, cur), k.pending.count + ' within ' + roi.windowHours + 'h window', 'var(--ink)')
-    + card('Costs avoided', fmtK(k.costsAvoided.amount, cur), k.costsAvoided.count + ' rejected request(s)', 'var(--success)')
-    + card('Cost savings', fmtK(k.costSavings.amount, cur), k.costSavings.excessRecover.count + ' excess + ' + k.costSavings.justificationRejected.count + ' rejected justif. to recover', 'var(--success)')
-    + card('Extra cost', fmtK(k.extraCost.amount, cur), k.extraCost.count + ' excess approved, not recovered', 'var(--warn)')
+        k.flaggedRequesters + ' flagged requester(s) · ' + k.overLimit.count + ' over-limit facilitation(s)', 'govLoss')
+    + card('Awaiting KOBO', fmtK(k.pending.amount, cur), k.pending.count + ' within ' + roi.windowHours + 'h window', 'var(--ink)', '', 'govPending')
+    + card('Costs avoided', fmtK(k.costsAvoided.amount, cur), k.costsAvoided.count + ' rejected request(s)', 'var(--success)', '', 'govAvoided')
+    + card('Cost savings', fmtK(k.costSavings.amount, cur), k.costSavings.excessRecover.count + ' excess + ' + k.costSavings.justificationRejected.count + ' rejected justif. to recover', 'var(--success)', '', 'govSavings')
+    + card('Extra cost', fmtK(k.extraCost.amount, cur), k.extraCost.count + ' excess approved, not recovered', 'var(--warn)', '', 'govExtra')
     + card('Net savings', (netSav < 0 ? '-' : '') + fmtK(Math.abs(netSav), cur), 'Cost savings − extra cost', 'var(--ink)',
-        'Cost savings ' + cur + ' ' + fmt(k.costSavings.amount) + ' minus extra cost ' + cur + ' ' + fmt(k.extraCost.amount))
+        'Cost savings ' + cur + ' ' + fmt(k.costSavings.amount) + ' minus extra cost ' + cur + ' ' + fmt(k.extraCost.amount), 'govNet')
     + '</div>';
 
   var proj = roi.byProject.slice().sort(function(a, b) { return b.paid.amount - a.paid.amount; });
@@ -14738,16 +14995,16 @@ function renderHistory() {
   var statsEl = document.getElementById('historyStats');
   if (statsEl) {
     statsEl.innerHTML =
-      '<div class="stat-card"><div class="stat-label">Total Submitted</div>'
+      '<div class="stat-card" data-kpi-go="all"><div class="stat-label">Total Submitted</div>'
         +'<div class="stat-value" style="color:var(--ink)">'+total+'</div>'
         +'<div class="stat-sub">All time</div></div>'
-      +'<div class="stat-card"><div class="stat-label">Pending Approval</div>'
+      +'<div class="stat-card" data-kpi-go="draft"><div class="stat-label">Pending Approval</div>'
         +'<div class="stat-value gold">'+drafts+'</div>'
         +'<div class="stat-sub">Awaiting review</div></div>'
-      +'<div class="stat-card"><div class="stat-label">In Payment Queue</div>'
+      +'<div class="stat-card" data-kpi-go="approved"><div class="stat-label">In Payment Queue</div>'
         +'<div class="stat-value purple">'+approved+'</div>'
         +'<div class="stat-sub">Approved, not yet paid</div></div>'
-      +'<div class="stat-card"><div class="stat-label">Paid Out</div>'
+      +'<div class="stat-card" data-kpi-go="paid"><div class="stat-label">Paid Out</div>'
         +'<div class="stat-value teal">'+paid+'</div>'
         +'<div class="stat-sub">'+fmtK(paidAmt, getDefaultCurrency())+'</div></div>';
   }
