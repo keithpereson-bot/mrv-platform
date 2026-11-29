@@ -4242,6 +4242,19 @@ body .rq-proj-more { font-size:12.5px; color:#64748B; padding:2px 4px; }
 /* FACILI wordmark (sign-in / sign-up) */
 body .login-wordmark { margin-bottom:22px !important; }
 body .login-wordmark span, body #joinScreen .login-wordmark span { font-size:26px !important; font-weight:800 !important; letter-spacing:.16em !important; color:#0F172A !important; line-height:1 !important; }
+
+/* People & roles: actions live in the tab band (no separate header strip) */
+body #view-users .req-tabs { align-items:center; }
+body #view-users .usr-tab-actions { margin-left:auto; display:flex; gap:8px; flex-wrap:nowrap; align-items:center; padding-right:4px; }
+body #view-users .usr-tab-actions .btn { min-height:32px; padding:6px 12px !important; font-size:12.5px !important; border-radius:8px !important; white-space:nowrap; }
+body #view-users .usr-tab-actions .btn-ghost { background:rgba(255,255,255,.12) !important; border:1px solid rgba(255,255,255,.35) !important; color:#fff !important; }
+body #view-users .usr-tab-actions .btn-ghost:hover, body #view-users .usr-tab-actions .btn.is-on { background:rgba(255,255,255,.24) !important; color:#fff !important; border-color:#fff !important; }
+body #view-users .usr-tab-actions .btn-primary { background:#fff !important; color:#163A8C !important; border:1px solid #fff !important; font-weight:700 !important; }
+@media (max-width:768px) {
+  body #view-users .req-tabs.page-tabs { flex-wrap:wrap !important; row-gap:8px; overflow:visible !important; }
+  body #view-users .usr-tab-actions { margin-left:0 !important; width:100%; justify-content:flex-start; }
+  body #view-users .usr-tab-actions .btn { flex:1 1 auto; justify-content:center; }
+}
 </style>
 </head>
 <body>
@@ -4687,11 +4700,6 @@ body .login-wordmark span, body #joinScreen .login-wordmark span { font-size:26p
         <div><div class="req-tab-title">Claim form</div></div>
       </button>
     </div>
-    <div class="page-header">
-      <div>
-        <p>Country → one project → cost lines → export claim</p>
-      </div>
-    </div>
     <div class="view-body">
 
     <div class="ecf-layout">
@@ -4893,13 +4901,6 @@ body .login-wordmark span, body #joinScreen .login-wordmark span { font-size:26p
         <div class="req-tab-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8M8 17h5"/></svg></div>
         <div><div class="req-tab-title">Documents</div></div>
       </button>
-    </div>
-    <div class="page-header">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
-        <div>
-          <p>Country → project → cost lines → generate PRF</p>
-        </div>
-      </div>
     </div>
     <div class="view-body">
 
@@ -5190,17 +5191,10 @@ body .login-wordmark span, body #joinScreen .login-wordmark span { font-size:26p
         <div class="req-tab-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
         <div><div class="req-tab-title">People &amp; roles</div></div>
       </button>
-    </div>
-    <div class="page-header">
-      <div class="usr-head">
-        <div>
-          <p>People, roles and country access</p>
-        </div>
-        <div class="usr-head-actions">
-          <button class="btn btn-ghost btn-sm" onclick="clearUserCache()" title="Reload users from Google Sheets">↻ Refresh</button>
-          <button class="btn btn-ghost btn-sm" onclick="toggleInvitePanel()" id="invToggleBtn">Sign-up links</button>
-          <button class="btn btn-primary btn-sm" onclick="openAddUserModal()">+ Add user</button>
-        </div>
+      <div class="usr-head-actions usr-tab-actions">
+        <button class="btn btn-ghost btn-sm" onclick="clearUserCache()" title="Reload users from Google Sheets">↻ Refresh</button>
+        <button class="btn btn-ghost btn-sm" onclick="toggleInvitePanel()" id="invToggleBtn">Sign-up links</button>
+        <button class="btn btn-primary btn-sm" onclick="openAddUserModal()">+ Add user</button>
       </div>
     </div>
     <div class="view-body">
