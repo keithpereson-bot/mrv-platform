@@ -4382,6 +4382,10 @@ body .dash-yaxis.is-scrolled { box-shadow:6px 0 8px -6px rgba(15,23,42,.25); }
 .jus-note { margin-top:4px; padding:5px 8px; background:#F8FAFC; border-left:3px solid #94A3B8; border-radius:4px; color:#334155; }
 .req-tab-badge.is-alert { background:#D13438 !important; color:#fff !important; }
 @media (max-width:768px) { .jus-card textarea { font-size:16px; } .jus-card-h { flex-direction:column; } .jus-card-h > div:last-child { text-align:left !important; } }
+
+body .kobo-cell { white-space:nowrap; font-size:12px; }
+body .kobo-cell .kobo-sub { font-size:10.5px; color:#64748B; margin-top:3px; }
+body .kobo-cell .kobo-sub .kobo-countdown { font-size:10.5px; }
 </style>
 </head>
 <body>
@@ -4779,6 +4783,7 @@ body .dash-yaxis.is-scrolled { box-shadow:6px 0 8px -6px rgba(15,23,42,.25); }
 <th>Requested</th>
 <th>Approved</th>
 <th>Paid</th>
+<th>KOBO status</th>
 <th>Acknowledged</th>
 </tr></thead>
             <tbody id="bodyPaid"></tbody></table>
@@ -12751,7 +12756,7 @@ function _rebuildRequestsTableNow() {
   var bp_el = document.getElementById('bodyPaid');
   if (bp_el) {
     if (paid.length === 0) {
-      bp_el.innerHTML = '<tr><td colspan="13" style="padding:24px;text-align:center;color:var(--muted)">No paid requests yet</td></tr>';
+      bp_el.innerHTML = '<tr><td colspan="14" style="padding:24px;text-align:center;color:var(--muted)">No paid requests yet</td></tr>';
     } else {
       var paidHtml = [];
       for (var pi = 0; pi < paid.length; pi++) {
@@ -12797,13 +12802,14 @@ function _rebuildRequestsTableNow() {
               +(payee ? _rqEsc(payee) : '<span style="color:var(--muted)">—</span>')+'</td>'
             + '<td style="font-size:12px;white-space:nowrap;color:var(--muted)">'+fmtDate(requestedAt)+'</td>'
             + '<td style="font-size:12px;white-space:nowrap">'
-              + (approvedBy
-                  ? '<div style="font-weight:500;color:var(--success)">'+_rqEsc(approvedBy)+'</div>'
+              + (approvedBy || approvedAt
+                  ? (approvedBy ? '<div style="font-weight:500;color:var(--success)">'+_rqEsc(approvedBy)+'</div>' : '')
                     +'<div style="font-size:10.5px;color:var(--muted)">'+fmtDate(approvedAt)+'</div>'
                   : '<span style="color:var(--muted)">—</span>')
               + '</td>'
             + '<td style="font-size:12px;white-space:nowrap;font-weight:500">'+fmtDateTime_(paidAt)
-              + '<div style="margin-top:3px;display:flex;gap:4px;flex-wrap:wrap">'+govKoboBadge_(r.ref,_roi)+govExcessDecisionTag_(r)+'</div></td>'
+              + (govExcessDecisionTag_(r) ? '<div style="margin-top:3px">'+govExcessDecisionTag_(r)+'</div>' : '') + '</td>'
+            + '<td class="kobo-cell">' + govKoboCell_(r, _roi) + '</td>'
             + ackCell
             + '</tr>'
           );
@@ -12813,7 +12819,7 @@ function _rebuildRequestsTableNow() {
       }
       bp_el.innerHTML = paidHtml.length
         ? paidHtml.join('')
-        : '<tr><td colspan="13" style="padding:24px;text-align:center;color:var(--muted)">No paid requests yet</td></tr>';
+        : '<tr><td colspan="14" style="padding:24px;text-align:center;color:var(--muted)">No paid requests yet</td></tr>';
     }
   }
 
@@ -12830,7 +12836,8 @@ function _rebuildRequestsTableNow() {
   enableSmartTable('bodyQueue',  { placeholder:'Search queue...', pageSize:20, projectFilter:true, snDate:true, dateBasis:'approved',
     statusOptions:['Approved'] });
   enableSmartTable('bodyPaid',   { placeholder:'Search paid requests...', pageSize:20, projectFilter:true, snDate:true, dateBasis:'paid',
-    statusOptions:['Paid'] });
+    statusOptions: KOBO_FILTER_OPTIONS });
+  try { var kso = document.getElementById('statusfilter-bodyPaid'); if (kso && kso.options[0]) kso.options[0].textContent = 'All KOBO statuses'; } catch (e) {}
   try { renderGovTabs_(); } catch (eGt) {}
 }
 
@@ -14195,6 +14202,38 @@ setInterval(function() {
   });
   if (expired) { try { rebuildRequestsTable(); renderHistory(); renderDashboard(); } catch (e) {} }
 }, 30000);
+/** KOBO status for the Paid table: one clear label per row, with the time / reason underneath. */
+var KOBO_FILTER_OPTIONS = ['KOBO received', 'KOBO late', 'Awaiting KOBO', 'No KOBO', 'Justification sent', 'Justified', 'Recover from stipend', 'Not required'];
+function govKoboCell_(r, roi) {
+  var s = roi && roi.perRef && roi.perRef[r.ref];
+  var lbl = function(text, cls, sub, tip) {
+    return '<span class="badge ' + cls + '"' + (tip ? ' title="' + govEsc_(tip) + '"' : '') + '>' + text + '</span>'
+      + (sub ? '<div class="kobo-sub">' + sub + '</div>' : '');
+  };
+  var when = function(ms) { return govEsc_(fmtDateTime_(new Date(ms).toISOString())); };
+  if (!s) {
+    var tracked = (typeof mrvKoboTracked_ === 'function') ? mrvKoboTracked_(r, (govStore.koboConfig || {}).trackedItems || null) : false;
+    if (!tracked) return lbl('Not required', 'badge-gray', '', 'Only Enumerator Field Transport & Airtime is matched with KOBO');
+    return lbl('—', 'badge-gray', '', 'KOBO status not available yet');
+  }
+  var over = s.overLimit ? ' <span class="badge badge-danger" title="Facilitation ' + s.seq + ' of limit ' + s.limit + '">Over limit</span>' : '';
+  switch (s.state) {
+    case 'value': return lbl('KOBO received', 'badge-teal', s.koboAt ? when(s.koboAt) : '') + over;
+    case 'late':  return lbl('KOBO late', 'badge-gold', s.koboAt ? 'Received ' + when(s.koboAt) : '', 'Survey arrived after the ' + ((govStore.koboConfig || {}).windowHours || 24) + 'h window') + over;
+    case 'pending':
+      if (s.noPaidTime) return lbl('Awaiting KOBO', 'badge-blue', 'Payment time not recorded');
+      if (s.noPayee) return lbl('Awaiting KOBO', 'badge-blue', 'No payee # — cannot match', 'Add a payee number for this requester so KOBO submissions can be matched');
+      return lbl('Awaiting KOBO', 'badge-blue', s.dueAt ? govCountdownHtml_(s.dueAt).replace('KOBO due in', 'due in').replace('class="badge kobo-countdown', 'data-prefix="due in " class="badge kobo-countdown') : '') + over;
+    case 'loss':      return lbl('No KOBO', 'badge-danger', s.dueAt ? 'Was due ' + when(s.dueAt) : '', 'No survey within the window — requester must justify') + over;
+    case 'review':    return lbl('Justification sent', 'badge-gold', 'Waiting for review');
+    case 'justified': return lbl('Justified', 'badge-gray', 'Justification approved');
+    case 'recovered': return lbl('Recover from stipend', 'badge-danger', 'Justification rejected');
+    case 'exempt':    return lbl('Not required', 'badge-gray', '', 'Only Enumerator Field Transport & Airtime is matched with KOBO');
+    case 'nosn':      return lbl('No Client SN', 'badge-gold', '', 'This request has no Client SN, so it cannot be matched with KOBO');
+    case 'untracked': return lbl('Not tracked', 'badge-gray', '', 'Paid before KOBO tracking started');
+  }
+  return lbl(govEsc_(s.state), 'badge-gray');
+}
 function govKoboBadge_(ref, roi) {
   var s = roi && roi.perRef[ref];
   if (!s || !GOV_STATE[s.state]) return '';
