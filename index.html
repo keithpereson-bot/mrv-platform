@@ -4344,6 +4344,9 @@ body .table-filter-bar.has-extra .tbl-sn, body .table-filter-bar.has-extra .tbl-
   body .table-filter-bar .tbl-date-wrap { flex:1 1 calc(50% - 6px); }
   body .table-filter-bar .tbl-date { flex:1; width:auto; font-size:16px; }
 }
+
+body .dash-chart-scroll { width:100%; overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; }
+body .dash-chart-box.is-wide { width:auto; }
 </style>
 </head>
 <body>
@@ -4475,7 +4478,11 @@ body .table-filter-bar.has-extra .tbl-sn, body .table-filter-bar.has-extra .tbl-
       <div class="dash-charts">
         <div class="card dash-chart-card dash-chart-wide">
           <div class="card-header"><div class="card-title">Budget, actuals &amp; variance by project</div><span class="badge badge-gray" id="dcBudgetSub"></span></div>
-          <div class="card-body"><div class="dash-chart-box" id="dcBudgetBox"><canvas id="dcBudget"></canvas></div></div>
+          <div class="card-body"><div class="dash-chart-scroll"><div class="dash-chart-box" id="dcBudgetBox"><canvas id="dcBudget"></canvas></div></div></div>
+        </div>
+        <div class="card dash-chart-card dash-chart-wide">
+          <div class="card-header"><div class="card-title">Actuals &amp; % share by cost summary</div><span class="badge badge-gray" id="dcCsSub"></span></div>
+          <div class="card-body"><div class="dash-chart-scroll"><div class="dash-chart-box" id="dcCsBox"><canvas id="dcCs"></canvas></div></div></div>
         </div>
         <div class="card dash-chart-card">
           <div class="card-header"><div class="card-title">Nearing budget exhaustion</div><span class="badge badge-gray" id="dcExhSub">80%+ used</span></div>
@@ -4483,7 +4490,7 @@ body .table-filter-bar.has-extra .tbl-sn, body .table-filter-bar.has-extra .tbl-
         </div>
         <div class="card dash-chart-card">
           <div class="card-header"><div class="card-title">Client SN requests vs KOBO</div><span class="badge badge-gray" title="Paid Enumerator Field Transport &amp; Airtime, matched with KOBO by Client SN and payee number">Value by project</span></div>
-          <div class="card-body"><div class="dash-chart-box" id="dcKoboBox"><canvas id="dcKobo"></canvas></div></div>
+          <div class="card-body"><div class="dash-chart-scroll"><div class="dash-chart-box" id="dcKoboBox"><canvas id="dcKobo"></canvas></div></div></div>
         </div>
       </div>
     </div>
@@ -6835,9 +6842,15 @@ function dashChart_(id, cfg) {
   cfg.options.animation = false;
   _dashCharts[id] = new Chart(cv, cfg);
 }
-function dashBoxHeight_(boxId, n, horizontal) {
+function dashBoxHeight_(boxId, n, horizontal, perCat) {
   var b = document.getElementById(boxId);
-  if (b) b.style.height = (horizontal ? Math.max(220, 34 * n + 60) : 300) + 'px';
+  if (!b) return;
+  b.style.height = (horizontal ? Math.max(220, 34 * n + 60) : 340) + 'px';
+  // Vertical bars: give each category enough room and let the card scroll sideways if needed
+  var cv = b.querySelector('canvas');
+  var need = horizontal ? 0 : Math.round(n * (perCat || 70) + 80);
+  b.classList.toggle('is-wide', !!need && need > b.parentElement.clientWidth);
+  b.style.minWidth = (!horizontal && need > b.parentElement.clientWidth) ? need + 'px' : '';
 }
 var DASH_EXHAUST_PCT = 80;
 /** Projects that have used 80%+ of their budget (or gone over), most used first. */
@@ -6867,6 +6880,54 @@ document.addEventListener('click', function(e) {
   var p = b.getAttribute('data-proj');
   dashSetFilter_('project', _dashF.project === p ? '' : p);
 });
+/** % labels drawn above each bar of the cost-summary chart */
+var dashShareLabels_ = {
+  id: 'dashShareLabels',
+  afterDatasetsDraw: function(chart) {
+    var share = chart.$share; if (!share) return;
+    var ctx = chart.ctx, meta = chart.getDatasetMeta(0);
+    ctx.save(); ctx.font = '600 11px Inter, system-ui, sans-serif'; ctx.fillStyle = '#0F172A'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    meta.data.forEach(function(bar, i) { if (share[i] != null) ctx.fillText(share[i] + '%', bar.x, bar.y - 4); });
+    ctx.restore();
+  }
+};
+function renderDashCostSummary_(C, cur, money, short) {
+  var by = {}, total = 0;
+  C.requests.forEach(function(r) {
+    if (r.status !== 'Paid') return;
+    var k = String(r.costSummary || '').trim() || '(No cost summary)';
+    var a = parseFloat(r.amount) || 0;
+    by[k] = (by[k] || 0) + a; total += a;
+  });
+  var list = Object.keys(by).map(function(k) { return { name: k, amt: by[k] }; }).sort(function(a, b) { return b.amt - a.amt; });
+  var TOP = 15;
+  if (list.length > TOP) {
+    var rest = list.slice(TOP - 1).reduce(function(s, x) { return s + x.amt; }, 0);
+    var restN = list.length - (TOP - 1);
+    list = list.slice(0, TOP - 1).concat([{ name: 'Other (' + restN + ' lines)', amt: rest, other: true }]);
+  }
+  var share = list.map(function(x) { return total > 0 ? (Math.round(x.amt / total * 1000) / 10) : 0; });
+  var sub = document.getElementById('dcCsSub');
+  if (sub) sub.textContent = cur + ' ' + fmt(total) + ' paid · ' + Object.keys(by).length + ' cost summar' + (Object.keys(by).length === 1 ? 'y' : 'ies') + ' · tap a bar for the requests';
+  dashBoxHeight_('dcCsBox', list.length, false, 64);
+  var labels = list.map(function(x) { return x.name; });
+  var cfg = { type: 'bar', plugins: [dashShareLabels_],
+    data: { labels: labels, datasets: [{ label: 'Actuals', data: list.map(function(x) { return x.amt; }),
+      backgroundColor: list.map(function(x) { return x.other ? '#94A3B8' : '#8764B8'; }), borderRadius: 4, maxBarThickness: 46 }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, layout: { padding: { top: 18 } },
+      onClick: function(evt, els) {
+        if (!els || !els.length) return;
+        var it = list[els[0].index]; if (!it || it.other) return;
+        window._kpiFromDash = true; openKpiDrill_('cs:' + it.name);
+      },
+      plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: function(c) { return ' ' + money(c.raw) + ' · ' + share[c.dataIndex] + '% of actuals'; } } } },
+      scales: {
+        x: { ticks: { font: { size: 11 }, autoSkip: false, maxRotation: 45, callback: function(v) { var t = String(labels[v] || ''); return t.length > 24 ? t.slice(0, 23) + '…' : t; } }, grid: { display: false } },
+        y: { beginAtZero: true, ticks: { callback: function(v) { return short(v); }, font: { size: 11 } }, grid: { color: '#EEF2F7' } } } } };
+  dashChart_('dcCs', cfg);
+  if (_dashCharts.dcCs) { _dashCharts.dcCs.$share = share; _dashCharts.dcCs.update('none'); }
+}
 function renderDashCharts_(C) {
   var cur = getDefaultCurrency();
   var by = {};
@@ -6876,11 +6937,11 @@ function renderDashCharts_(C) {
   var rows = Object.keys(by).map(function(k) { return by[k]; }).filter(function(r) { return r.budget || r.actual; })
     .sort(function(a, b) { return (b.budget + b.actual) - (a.budget + a.actual); });
   var labels = rows.map(function(r) { return r.project; });
-  var horiz = labels.length > 8;
+  var horiz = false;   // projects on the X axis, amounts on the Y axis
   var money = function(v) { return cur + ' ' + fmt(v); };
   var short = function(v) { var a = Math.abs(v); return (v < 0 ? '-' : '') + (a >= 1e6 ? (a / 1e6).toFixed(1) + 'M' : a >= 1e3 ? Math.round(a / 1e3) + 'K' : a); };
   var axisVal = { ticks: { callback: function(v) { return short(v); }, font: { size: 11 } }, grid: { color: '#EEF2F7' } };
-  var axisCat = { ticks: { font: { size: 11 }, autoSkip: false, callback: function(v, i) { var t = this.getLabelForValue ? this.getLabelForValue(v) : labels[i]; t = String(t || ''); return t.length > 22 ? t.slice(0, 21) + '…' : t; } }, grid: { display: false } };
+  var axisCat = { ticks: { font: { size: 11 }, autoSkip: false, maxRotation: 45, minRotation: 0, callback: function(v, i) { var t = this.getLabelForValue ? this.getLabelForValue(v) : labels[i]; t = String(t || ''); return t.length > 22 ? t.slice(0, 21) + '…' : t; } }, grid: { display: false } };
   var clickProject = function(evt, els, chart) {
     if (!els || !els.length) return;
     var p = chart.data.labels[els[0].index];
@@ -6896,7 +6957,7 @@ function renderDashCharts_(C) {
   };
   var sub = document.getElementById('dcBudgetSub');
   if (sub) sub.textContent = rows.length + ' project' + (rows.length === 1 ? '' : 's') + (C.filtered ? ' · filtered' : '') + ' · tap a bar to filter';
-  dashBoxHeight_('dcBudgetBox', labels.length * 1.4, horiz);
+  dashBoxHeight_('dcBudgetBox', labels.length, false, 96);
   var vr = rows.map(function(r) { return r.budget - r.actual; });
   var bOpts = base({});
   bOpts.plugins.tooltip = { callbacks: { label: function(c) {
@@ -6917,14 +6978,15 @@ function renderDashCharts_(C) {
       Object.assign({ label: 'Variance (red = over budget)', isVar: true, data: vr, backgroundColor: vr.map(function(v) { return v < 0 ? '#D13438' : '#107C10'; }) }, barStyle)] },
     options: bOpts });
   renderDashExhaustion_(rows, cur);
+  try { renderDashCostSummary_(C, cur, money, short); } catch (eCs) { console.warn('cost summary chart', eCs); }
   var roi = C.roi();
   var kp = (roi.byProject || []).filter(function(p) { return p.paid.count; }).sort(function(a, b) { return b.paid.count - a.paid.count; });
   var kl = kp.map(function(p) { return p.project; });
-  var kh = kl.length > 8;
-  dashBoxHeight_('dcKoboBox', kl.length * 1.4, kh);
+  var kh = false;
+  dashBoxHeight_('dcKoboBox', kl.length, false, 80);
   var kb = base({ indexAxis: kh ? 'y' : 'x' });
   var kAxisVal = { ticks: { precision: 0, font: { size: 11 } }, grid: { color: '#EEF2F7' }, beginAtZero: true };
-  var kAxisCat = { ticks: { font: { size: 11 }, autoSkip: false }, grid: { display: false } };
+  var kAxisCat = { ticks: { font: { size: 11 }, autoSkip: false, maxRotation: 45 }, grid: { display: false } };
   kb.scales = kh ? { x: kAxisVal, y: kAxisCat } : { x: kAxisCat, y: kAxisVal };
   kb.plugins.tooltip = { callbacks: { label: function(c) { return ' ' + c.dataset.label + ': ' + c.raw; } } };
   dashChart_('dcKobo', { type: 'bar', data: { labels: kl, datasets: [
@@ -6933,7 +6995,7 @@ function renderDashCharts_(C) {
       { label: 'No KOBO (overdue)', data: kp.map(function(p) { return p.loss.count; }), backgroundColor: '#D13438', borderRadius: 4, maxBarThickness: 30, categoryPercentage: .55, barPercentage: .95 }] },
     options: kb });
   // Empty states
-  [['dcBudgetBox', labels.length], ['dcKoboBox', kl.length]].forEach(function(x) {
+  [['dcBudgetBox', labels.length], ['dcKoboBox', kl.length], ['dcCsBox', (_dashCharts.dcCs && _dashCharts.dcCs.data.labels.length) || 0]].forEach(function(x) {
     var b = document.getElementById(x[0]); if (!b) return;
     var e = b.querySelector('.dash-chart-empty');
     if (!x[1]) { if (!e) { e = document.createElement('div'); e.className = 'dash-chart-empty'; e.textContent = 'No data for these filters'; b.appendChild(e); } }
@@ -10588,6 +10650,11 @@ function kpiDataset_(key) {
     case 'projSpent':  return projTable('Spent to date by project', 'actual');
     case 'projRemain': return projTable('Remaining budget by project', 'remain');
     case 'projUsage':  return projTable('Budget usage by project', 'pct');
+  }
+  if (key.indexOf('cs:') === 0) {
+    var csName = key.slice(3);
+    return { title: 'Actuals — ' + csName, cols: REQ_COLS, amountCol: 'Amount', go: goPaid,
+      rows: kpiReqRows_(paid.filter(function(r) { return (String(r.costSummary || '').trim() || '(No cost summary)') === csName; })) };
   }
   if (key.indexOf('gov') === 0) {
     var roi = DC ? DC.roi() : govRoi_(), U = roi.units || [];
