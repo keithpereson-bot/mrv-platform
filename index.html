@@ -4457,11 +4457,19 @@ body .rq-desc svg { flex-shrink:0; margin-top:2px; color:#64748B; }
 body .rq-desc.is-misc { background:#FFF7E6; border:1px solid #F5D9A8; border-radius:6px; padding:4px 7px; color:#5C3B00; }
 body .rq-desc.is-misc svg { color:#B26B00; }
 
-/* Requests tab: row text in bold (action buttons keep their own weight) */
-html body #bodyDrafts tr[data-ref] > td,
-html body #bodyDrafts tr[data-ref] > td *:not(button):not(.btn):not(.btn *):not(button *):not(svg):not(svg *) { font-weight:700 !important; }
-html body #bodyDrafts tr[data-ref] td .rq-ci, html body #bodyDrafts tr[data-ref] td .rq-client-tag-k { font-weight:600 !important; }
-html body #bodyDrafts tr[data-ref] button, html body #bodyDrafts tr[data-ref] .btn { font-weight:600 !important; }
+/* Field Requests + My Submissions tables: row text in bold (action buttons keep their own weight) */
+html body #bodyDrafts tr:not(.empty-row) > td, html body #bodyDrafts tr:not(.empty-row) > td *:not(button):not(.btn):not(.btn *):not(button *):not(svg):not(svg *):not(img),
+html body #bodyQueue tr:not(.empty-row) > td, html body #bodyQueue tr:not(.empty-row) > td *:not(button):not(.btn):not(.btn *):not(button *):not(svg):not(svg *):not(img),
+html body #bodyPaid tr:not(.empty-row) > td, html body #bodyPaid tr:not(.empty-row) > td *:not(button):not(.btn):not(.btn *):not(button *):not(svg):not(svg *):not(img),
+html body #bodyJustify tr:not(.empty-row) > td, html body #bodyJustify tr:not(.empty-row) > td *:not(button):not(.btn):not(.btn *):not(button *):not(svg):not(svg *):not(img),
+html body #bodyRejects tr:not(.empty-row) > td, html body #bodyRejects tr:not(.empty-row) > td *:not(button):not(.btn):not(.btn *):not(button *):not(svg):not(svg *):not(img),
+html body #bodyMine tr:not(.empty-row) > td, html body #bodyMine tr:not(.empty-row) > td *:not(button):not(.btn):not(.btn *):not(button *):not(svg):not(svg *):not(img),
+html body #bodyMineJus tr:not(.empty-row) > td, html body #bodyMineJus tr:not(.empty-row) > td *:not(button):not(.btn):not(.btn *):not(button *):not(svg):not(svg *):not(img),
+html body #historyBody tr:not(.empty-row) > td, html body #historyBody tr:not(.empty-row) > td *:not(button):not(.btn):not(.btn *):not(button *):not(svg):not(svg *):not(img) { font-weight:700 !important; }
+html body #bodyDrafts tr:not(.empty-row) td .rq-ci, html body #bodyDrafts tr:not(.empty-row) td .rq-client-tag-k, html body #bodyQueue tr:not(.empty-row) td .rq-ci, html body #bodyQueue tr:not(.empty-row) td .rq-client-tag-k, html body #bodyPaid tr:not(.empty-row) td .rq-ci, html body #bodyPaid tr:not(.empty-row) td .rq-client-tag-k, html body #bodyRejects tr:not(.empty-row) td .rq-ci, html body #bodyRejects tr:not(.empty-row) td .rq-client-tag-k, html body #bodyJustify tr:not(.empty-row) td .rq-ci, html body #bodyMine tr:not(.empty-row) td .rq-ci, html body #bodyMine tr:not(.empty-row) td .rq-client-tag-k, html body #bodyMineJus tr:not(.empty-row) td .rq-ci, html body #bodyMineJus tr:not(.empty-row) td .rq-client-tag-k, html body #historyBody tr:not(.empty-row) td .rq-ci, html body #historyBody tr:not(.empty-row) td .rq-client-tag-k { font-weight:600 !important; }
+html body #bodyDrafts tr:not(.empty-row) button, html body #bodyDrafts tr:not(.empty-row) .btn, html body #bodyQueue tr:not(.empty-row) button, html body #bodyQueue tr:not(.empty-row) .btn, html body #bodyPaid tr:not(.empty-row) button, html body #bodyPaid tr:not(.empty-row) .btn, html body #bodyRejects tr:not(.empty-row) button, html body #bodyRejects tr:not(.empty-row) .btn, html body #bodyJustify tr:not(.empty-row) button, html body #bodyJustify tr:not(.empty-row) .btn, html body #bodyMine tr:not(.empty-row) button, html body #bodyMine tr:not(.empty-row) .btn, html body #bodyMineJus tr:not(.empty-row) button, html body #bodyMineJus tr:not(.empty-row) .btn, html body #historyBody tr:not(.empty-row) button, html body #historyBody tr:not(.empty-row) .btn { font-weight:600 !important; }
+html body #bodyDrafts td[colspan], html body #bodyQueue td[colspan], html body #bodyPaid td[colspan], html body #bodyRejects td[colspan], html body #bodyJustify td[colspan], html body #bodyMine td[colspan], html body #bodyMineJus td[colspan], html body #historyBody td[colspan] { font-weight:400 !important; }
+html body #bodyDrafts td[colspan], html body #bodyQueue td[colspan], html body #bodyPaid td[colspan], html body #bodyRejects td[colspan], html body #bodyJustify td[colspan], html body #bodyMine td[colspan], html body #bodyMineJus td[colspan], html body #historyBody td[colspan] { font-weight:400 !important; }
 </style>
 </head>
 <body>
