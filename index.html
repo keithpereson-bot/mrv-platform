@@ -4456,6 +4456,12 @@ body .rq-desc { display:flex; gap:6px; align-items:flex-start; font-size:12px; c
 body .rq-desc svg { flex-shrink:0; margin-top:2px; color:#64748B; }
 body .rq-desc.is-misc { background:#FFF7E6; border:1px solid #F5D9A8; border-radius:6px; padding:4px 7px; color:#5C3B00; }
 body .rq-desc.is-misc svg { color:#B26B00; }
+
+/* Requests tab: row text in bold (action buttons keep their own weight) */
+html body #bodyDrafts tr[data-ref] > td,
+html body #bodyDrafts tr[data-ref] > td *:not(button):not(.btn):not(.btn *):not(button *):not(svg):not(svg *) { font-weight:700 !important; }
+html body #bodyDrafts tr[data-ref] td .rq-ci, html body #bodyDrafts tr[data-ref] td .rq-client-tag-k { font-weight:600 !important; }
+html body #bodyDrafts tr[data-ref] button, html body #bodyDrafts tr[data-ref] .btn { font-weight:600 !important; }
 </style>
 </head>
 <body>
