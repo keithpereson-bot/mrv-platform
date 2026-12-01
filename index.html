@@ -2982,10 +2982,15 @@
   tr.rq-excess-row, tr.rq-excess-row > td { background: transparent; }
   tr.rq-excess-row:hover, tr.rq-excess-row:hover > td { background: #F8FAFC; }
   tr.rq-excess-row > td:first-child { box-shadow: none; }
-  #bodyDrafts tr.rq-excess-row, #bodyDrafts tr.rq-excess-row > td { background: #FDE2E2 !important; }
-  #bodyDrafts tr.rq-excess-row:hover, #bodyDrafts tr.rq-excess-row:hover > td { background: #FBD0D0 !important; }
-  #bodyDrafts tr.rq-excess-row > td { border-color: #F5C2C2 !important; }
-  #bodyDrafts tr.rq-excess-row > td:first-child { box-shadow: inset 3px 0 0 #E05252 !important; }
+  /* Requests tab: everything awaiting approval is light red; excess requests are light blue */
+  #bodyDrafts tr[data-status="Pending"], #bodyDrafts tr[data-status="Pending"] > td,
+  #bodyDrafts tr[data-status="Draft"], #bodyDrafts tr[data-status="Draft"] > td { background: #FDE2E2 !important; }
+  #bodyDrafts tr[data-status="Pending"]:hover > td, #bodyDrafts tr[data-status="Draft"]:hover > td { background: #FBD0D0 !important; }
+  #bodyDrafts tr[data-status="Pending"] > td, #bodyDrafts tr[data-status="Draft"] > td { border-color: #F5C2C2 !important; }
+  #bodyDrafts tr[data-status="Pending"] > td:first-child, #bodyDrafts tr[data-status="Draft"] > td:first-child { box-shadow: inset 3px 0 0 #E05252 !important; }
+  html body #bodyDrafts tr.rq-excess-row, html body #bodyDrafts tr.rq-excess-row > td { background: #DCEBFF !important; border-color: #B9D4F7 !important; }
+  html body #bodyDrafts tr.rq-excess-row:hover > td { background: #C9DFFC !important; }
+  html body #bodyDrafts tr.rq-excess-row > td:first-child { box-shadow: inset 3px 0 0 #2F6FDB !important; }
 
   /* Decision buttons — green approves, red rejects */
   .btn.btn-approve { background:#15803D; border-color:#15803D; color:#fff; }
