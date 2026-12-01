@@ -4429,6 +4429,28 @@ html body .req-tabs .req-tab .req-tab-badge { font-size:10.5px !important; min-w
   html body aside { height:auto !important; bottom:0 !important; max-height:none !important; }
   html body aside .aside-user-compact { padding-bottom:calc(12px + env(safe-area-inset-bottom, 0px)) !important; }
 }
+
+/* ===== Desktop / laptop / monitor: table pages fill the whole screen ===== */
+@media (min-width: 901px) {
+  html body main #view-history.view.active > .view-body, html body main #view-users.view.active > .view-body, html body main #view-budgets.view.active > .view-body, html body main #view-funds.view.active > .view-body, html body main #view-reconciliation.view.active > .view-body, html body main #view-transactions.view.active > .view-body { flex:1 1 auto !important; min-height:0 !important; display:flex !important; flex-direction:column !important; }
+  html body main #view-history.view.active > .view-body > .card:has(.table-scroll):not([style*="display:none"]):not([style*="display: none"]), html body main #view-users.view.active > .view-body > .card:has(.table-scroll):not([style*="display:none"]):not([style*="display: none"]), html body main #view-budgets.view.active > .view-body > .card:has(.table-scroll):not([style*="display:none"]):not([style*="display: none"]), html body main #view-funds.view.active > .view-body > .card:has(.table-scroll):not([style*="display:none"]):not([style*="display: none"]), html body main #view-reconciliation.view.active > .view-body > .card:has(.table-scroll):not([style*="display:none"]):not([style*="display: none"]), html body main #view-transactions.view.active > .view-body > .card:has(.table-scroll):not([style*="display:none"]):not([style*="display: none"]) { flex:1 1 auto !important; min-height:340px; display:flex !important; flex-direction:column !important; margin-bottom:0 !important; }
+  html body main #view-history.view.active > .view-body > .card:has(.table-scroll):not([style*="display:none"]):not([style*="display: none"]) > .card-body, html body main #view-users.view.active > .view-body > .card:has(.table-scroll):not([style*="display:none"]):not([style*="display: none"]) > .card-body, html body main #view-budgets.view.active > .view-body > .card:has(.table-scroll):not([style*="display:none"]):not([style*="display: none"]) > .card-body, html body main #view-funds.view.active > .view-body > .card:has(.table-scroll):not([style*="display:none"]):not([style*="display: none"]) > .card-body, html body main #view-reconciliation.view.active > .view-body > .card:has(.table-scroll):not([style*="display:none"]):not([style*="display: none"]) > .card-body, html body main #view-transactions.view.active > .view-body > .card:has(.table-scroll):not([style*="display:none"]):not([style*="display: none"]) > .card-body { flex:1 1 auto !important; min-height:0 !important; display:flex !important; flex-direction:column !important; }
+  html body main #view-history.view.active > .view-body > .card:has(.table-scroll):not([style*="display:none"]):not([style*="display: none"]) .table-scroll, html body main #view-users.view.active > .view-body > .card:has(.table-scroll):not([style*="display:none"]):not([style*="display: none"]) .table-scroll, html body main #view-budgets.view.active > .view-body > .card:has(.table-scroll):not([style*="display:none"]):not([style*="display: none"]) .table-scroll, html body main #view-funds.view.active > .view-body > .card:has(.table-scroll):not([style*="display:none"]):not([style*="display: none"]) .table-scroll, html body main #view-reconciliation.view.active > .view-body > .card:has(.table-scroll):not([style*="display:none"]):not([style*="display: none"]) .table-scroll, html body main #view-transactions.view.active > .view-body > .card:has(.table-scroll):not([style*="display:none"]):not([style*="display: none"]) .table-scroll { flex:1 1 auto !important; max-height:none !important; min-height:200px; }
+  /* Field Requests panels: table grows to the bottom, pager stays pinned under it */
+  html body main #view-requests.view.active .req-panel.is-active { flex:1 1 auto !important; min-height:0 !important; display:flex !important; flex-direction:column !important; }
+  html body main #view-requests.view.active .req-panel.is-active > .card { flex:1 1 auto !important; min-height:340px; display:flex !important; flex-direction:column !important; margin-bottom:0 !important; }
+  html body main #view-requests.view.active .req-panel.is-active > .card > .card-body { flex:1 1 auto !important; min-height:0 !important; display:flex !important; flex-direction:column !important; }
+  html body main #view-requests.view.active .req-panel.is-active .table-scroll { flex:1 1 auto !important; max-height:none !important; min-height:200px; }
+  html body main .view.active .pagination-bar, html body main .view.active [id^="pgbar-"] { flex-shrink:0; }
+}
+
+@media (min-width: 901px) {
+  html body main #view-history.view.active > .view-body, html body main #view-users.view.active > .view-body,
+  html body main #view-budgets.view.active > .view-body, html body main #view-funds.view.active > .view-body,
+  html body main #view-reconciliation.view.active > .view-body, html body main #view-transactions.view.active > .view-body { padding-bottom:0 !important; margin-bottom:0 !important; }
+  html body main #view-history.view.active, html body main #view-users.view.active, html body main #view-budgets.view.active,
+  html body main #view-funds.view.active, html body main #view-reconciliation.view.active, html body main #view-transactions.view.active { padding-bottom:0 !important; }
+}
 </style>
 </head>
 <body>
@@ -16268,7 +16290,7 @@ function renderPaginationBar(tbodyId, page, pages, totalFiltered, totalAll) {
 
   var sizeCtrl = '<span class="tbl-pagesize-label">Rows</span>'
     + '<select class="tbl-select" id="pagesize-'+tid+'" data-tid="'+tid+'" onchange="changePageSize(this.dataset.tid,this.value)">'
-    + [10,20,50,100].map(function(n){
+    + (function(){ var o=[10,15,20,50,100]; if (o.indexOf(ps)===-1) o.push(ps); return o.sort(function(a,b){return a-b;}); })().map(function(n){
         return '<option value="'+n+'"'+(n===ps?' selected':'')+'>'+n+'</option>';
       }).join('')
     + '</select>';
