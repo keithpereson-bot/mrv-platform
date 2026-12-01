@@ -4451,6 +4451,11 @@ html body .req-tabs .req-tab .req-tab-badge { font-size:10.5px !important; min-w
   html body main #view-history.view.active, html body main #view-users.view.active, html body main #view-budgets.view.active,
   html body main #view-funds.view.active, html body main #view-reconciliation.view.active, html body main #view-transactions.view.active { padding-bottom:0 !important; }
 }
+
+body .rq-desc { display:flex; gap:6px; align-items:flex-start; font-size:12px; color:#334155; line-height:1.4; margin-bottom:4px; white-space:normal; max-width:360px; }
+body .rq-desc svg { flex-shrink:0; margin-top:2px; color:#64748B; }
+body .rq-desc.is-misc { background:#FFF7E6; border:1px solid #F5D9A8; border-radius:6px; padding:4px 7px; color:#5C3B00; }
+body .rq-desc.is-misc svg { color:#B26B00; }
 </style>
 </head>
 <body>
@@ -9883,18 +9888,36 @@ function reqDetailsOnlyHtml(r) {
       } catch (e3) {}
     }
     try { out += transportRouteHtml_(r); } catch (e4) {}
-    if (!out && r.description && r.description !== r.costSummary) {
-      out = '<div style="font-size:12px;color:var(--muted)">' + _rqEsc(r.description) + '</div>';
-    }
+    // The requester's own description (required for Miscellaneous) always shows; auto-filled text does not
+    out = reqDescHtml_(r) + out;
     return out || '<span style="color:var(--muted)">—</span>';
   } catch (e) {
     return '<span style="color:var(--muted)">—</span>';
   }
 }
 
+/** Text the requester typed (notes / Miscellaneous description) — not the auto-generated "Category -- Cost summary" filler. */
+function reqUserDescription_(r) {
+  var d = String((r && r.description) || '').trim();
+  if (!d) return '';
+  d = d.replace(/\s*·?\s*Transport & Airtime bundle\s+\S+\s*$/i, '').trim();   // bundle suffix
+  if (!d) return '';
+  var k = function(x) { return String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); };
+  var dk = k(d);
+  if (!dk || dk === k(r.costSummary) || dk === k(r.costItem) || dk === k(r.category)
+      || dk === k((r.category || '') + ' -- ' + (r.costSummary || '')) || dk === k((r.category || '') + ' ' + (r.costItem || ''))) return '';
+  return d;
+}
+function reqDescHtml_(r) {
+  var ud = reqUserDescription_(r);
+  if (!ud) return '';
+  return '<div class="rq-desc' + (isMiscCategory(r.category, r) ? ' is-misc' : '') + '" title="Description">'
+    + '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="17" y1="10" x2="3" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="17" y1="18" x2="3" y2="18"/></svg>'
+    + '<span>' + _rqEsc(ud) + '</span></div>';
+}
 function reqClientHtml(r) {
   if (!r) return '';
-  var out = '';
+  var out = reqDescHtml_(r);
   var ccy = '';
   try { ccy = getCurrency(r.project, r.type); } catch(e) {}
   if (r.clientSN) {
