@@ -4482,6 +4482,10 @@ html body .jus-client.is-missing { font-size:14px !important; font-weight:600 !i
 html body .jus-cname, html body td .jus-cname { color:#0E7A0D !important; font-weight:800 !important; }
 html body td .jus-cname { font-size:13.5px; }
 html body .jus-card label .jus-cname { font-weight:800 !important; }
+
+html body #tblJustify td.jus-dt { white-space:nowrap; font-size:12px; }
+html body #tblJustify td.jus-dt .jus-dt-t { font-size:11px; color:#64748B; font-weight:600 !important; }
+html body #tblJustify td.currency { white-space:nowrap; }
 </style>
 </head>
 <body>
@@ -4748,6 +4752,11 @@ html body .jus-card label .jus-cname { font-weight:800 !important; }
         </div>
         <span class="req-tab-badge" id="badge-drafts">0</span>
       </button>
+      <button class="req-tab non-requester-only" id="tab-justify" onclick="switchReqTab('justify')">
+        <div class="req-tab-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+        <div><div class="req-tab-title">Justifications</div></div>
+        <span class="req-tab-badge" id="badge-justify">0</span>
+      </button>
       <button class="req-tab non-requester-only viewer-hidden" id="tab-queue" onclick="switchReqTab('queue')">
         <div class="req-tab-icon">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg>
@@ -4770,11 +4779,6 @@ html body .jus-card label .jus-cname { font-weight:800 !important; }
         <div class="req-tab-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></div>
         <div><div class="req-tab-title">Rejected</div></div>
         <span class="req-tab-badge" id="badge-rejects">0</span>
-      </button>
-      <button class="req-tab non-requester-only" id="tab-justify" onclick="switchReqTab('justify')">
-        <div class="req-tab-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
-        <div><div class="req-tab-title">Justifications</div></div>
-        <span class="req-tab-badge" id="badge-justify">0</span>
       </button>
     </div>
 
@@ -4914,7 +4918,7 @@ html body .jus-card label .jus-cname { font-weight:800 !important; }
         </div>
         <div class="card-body" style="padding:0">
           <div class="table-scroll">
-            <table id="tblJustify"><thead><tr><th>Requester</th><th>Requests</th><th>Client</th><th>Cost summary</th><th>Amount</th><th>Justification</th><th>Status</th><th>Decision</th></tr></thead>
+            <table id="tblJustify"><thead><tr><th>Requester</th><th>Requests</th><th>Client</th><th>Cost summary</th><th>Requested</th><th>Paid</th><th>Amount</th><th>Justification</th><th>Status</th><th>Decision</th></tr></thead>
             <tbody id="bodyJustify"></tbody></table>
           </div>
         </div>
@@ -14493,6 +14497,11 @@ function submitJustification() {
 }
 
 /** Client name, cost summary and request / paid dates behind a KOBO unit (from its requests). */
+function jusDtHtml_(iso) {
+  if (!iso) return '<span style="color:var(--muted)">—</span>';
+  var t = fmtDateTime_(iso), m = String(t).match(/^(.*\d{4})\s+(\d{1,2}:\d{2})$/);
+  return m ? '<div>' + govEsc_(m[1]) + '</div><div class="jus-dt-t">' + govEsc_(m[2]) + '</div>' : govEsc_(t);
+}
 function jusUnitInfo_(u) {
   var refs = (u && u.refs) || [];
   var recs = (requestsStore || []).filter(function(r) { return r && refs.indexOf(String(r.ref)) !== -1; });
@@ -14725,22 +14734,34 @@ function renderGovTabs_() {
         ? '<button class="btn btn-approve btn-sm" data-id="' + govEsc_(j.id) + '" onclick="reviewJustification(this.dataset.id,\'approve\')">Approve</button> '
           + '<button class="btn btn-reject btn-sm" data-id="' + govEsc_(j.id) + '" onclick="reviewJustification(this.dataset.id,\'reject\')">Reject &amp; recover</button>'
         : (j.reviewedBy ? '<div style="font-size:11.5px">' + govEsc_(j.reviewedBy) + '</div><div style="font-size:10.5px;color:var(--muted)">' + govEsc_(j.reviewNote || '') + '</div>' : '');
-      return '<tr data-status="' + govEsc_(j.status) + '">'
+      var refsA = j.refs; if (typeof refsA === 'string') { try { refsA = JSON.parse(refsA); } catch (e) { refsA = String(refsA).split(/[\s,]+/); } }
+      var xi = jusUnitInfo_({ refs: (refsA || []).map(String) });
+      var r0 = (requestsStore || []).find(function(r) { return r && (refsA || []).map(String).indexOf(String(r.ref)) !== -1; }) || {};
+      return '<tr data-status="' + govEsc_(j.status) + '" data-project="' + govEsc_(r0.project || '') + '" data-sn="' + govEsc_(j.clientSNs || r0.clientSN || '') + '"'
+        + ' data-date-submitted="' + govEsc_(j.submittedAt || '') + '" data-date-requested="' + govEsc_(xi.requestedAt || '') + '" data-date-paid="' + govEsc_(xi.paidAt || '') + '">'
         + '<td style="font-size:12.5px;font-weight:500">' + govEsc_(j.requester) + '<div style="font-size:10.5px;color:var(--muted)">' + fmtDate(j.submittedAt) + '</div></td>'
         + '<td style="font-family:ui-monospace,monospace;font-size:11.5px">' + govEsc_((j.refs || []).join(', ')) + '</td>'
         + (function() {
             var refs = j.refs; if (typeof refs === 'string') { try { refs = JSON.parse(refs); } catch (e) { refs = String(refs).split(/[\s,]+/); } }
             var x = jusUnitInfo_({ refs: (refs || []).map(String) });
             return '<td><div class="jus-cname">' + govEsc_(x.clientName || '—') + '</div><div style="font-size:11px;color:var(--muted)">SN ' + govEsc_(j.clientSNs || '—') + '</div></td>'
-              + '<td style="white-space:normal;max-width:200px;font-size:12.5px">' + govEsc_(x.costSummary || '—')
-              + '<div style="font-size:10.5px;color:var(--muted);white-space:nowrap">Req ' + govEsc_(x.requestedAt ? fmtDate(x.requestedAt) : '—') + ' · Paid ' + govEsc_(x.paidAt ? fmtDate(x.paidAt) : '—') + '</div></td>';
+              + '<td style="white-space:normal;min-width:140px;max-width:220px;font-size:12.5px">' + govEsc_(x.costSummary || '—') + '</td>'
+              + '<td class="jus-dt">' + jusDtHtml_(x.requestedAt) + '</td>'
+              + '<td class="jus-dt">' + jusDtHtml_(x.paidAt) + '</td>';
           })()
-        + '<td class="currency">' + cur + ' ' + fmt(j.amount || 0) + '</td>'
+        + '<td class="currency" style="white-space:nowrap">' + cur + ' ' + fmt(j.amount || 0) + '</td>'
         + '<td style="font-size:12.5px;max-width:320px;white-space:normal">' + govEsc_(j.reason) + '</td>'
         + '<td><span class="badge ' + st + '">' + govEsc_(j.status) + '</span></td>'
         + '<td style="white-space:nowrap">' + act + '</td></tr>';
-    }).join('') : '<tr><td colspan="8" style="padding:24px;text-align:center;color:var(--muted)">No justifications submitted</td></tr>';
+    }).join('') : '<tr><td colspan="10" style="padding:24px;text-align:center;color:var(--muted)">No justifications submitted</td></tr>';
+    try {
+      enableSmartTable('bodyJustify', { placeholder: 'Search requester, client, reason...', pageSize: 20, projectFilter: true, snDate: true,
+        statusOptions: ['Pending', 'Approved', 'Rejected'], dateBases: [['submitted', 'Justified'], ['requested', 'Requested'], ['paid', 'Paid']] });
+      paginateTable('bodyJustify', 20);
+      if (typeof refreshProjectFilterOptions === 'function') refreshProjectFilterOptions('bodyJustify');
+    } catch (eF) {}
   }
+  var bjb = document.getElementById('badge-justify'); if (bjb) bjb.classList.toggle('is-alert', pending > 0);
 }
 
 // ---------- Requester banner (My Submissions) ----------
