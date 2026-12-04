@@ -4470,6 +4470,11 @@ html body #bodyDrafts tr:not(.empty-row) td .rq-ci, html body #bodyDrafts tr:not
 html body #bodyDrafts tr:not(.empty-row) button, html body #bodyDrafts tr:not(.empty-row) .btn, html body #bodyQueue tr:not(.empty-row) button, html body #bodyQueue tr:not(.empty-row) .btn, html body #bodyPaid tr:not(.empty-row) button, html body #bodyPaid tr:not(.empty-row) .btn, html body #bodyRejects tr:not(.empty-row) button, html body #bodyRejects tr:not(.empty-row) .btn, html body #bodyJustify tr:not(.empty-row) button, html body #bodyJustify tr:not(.empty-row) .btn, html body #bodyMine tr:not(.empty-row) button, html body #bodyMine tr:not(.empty-row) .btn, html body #bodyMineJus tr:not(.empty-row) button, html body #bodyMineJus tr:not(.empty-row) .btn, html body #historyBody tr:not(.empty-row) button, html body #historyBody tr:not(.empty-row) .btn { font-weight:600 !important; }
 html body #bodyDrafts td[colspan], html body #bodyQueue td[colspan], html body #bodyPaid td[colspan], html body #bodyRejects td[colspan], html body #bodyJustify td[colspan], html body #bodyMine td[colspan], html body #bodyMineJus td[colspan], html body #historyBody td[colspan] { font-weight:400 !important; }
 html body #bodyDrafts td[colspan], html body #bodyQueue td[colspan], html body #bodyPaid td[colspan], html body #bodyRejects td[colspan], html body #bodyJustify td[colspan], html body #bodyMine td[colspan], html body #bodyMineJus td[colspan], html body #historyBody td[colspan] { font-weight:400 !important; }
+
+.jus-client { font-size:15px; font-weight:700; color:#0F172A; }
+.jus-ref { font-family:ui-monospace,monospace; font-size:11px !important; font-weight:500 !important; color:#64748B !important; margin-top:3px; }
+.jus-dates { font-size:12px; color:#334155; white-space:nowrap; margin-top:2px; }
+.jus-dates span { color:#64748B; font-size:11px; display:inline-block; min-width:62px; text-align:left; }
 </style>
 </head>
 <body>
@@ -4902,7 +4907,7 @@ html body #bodyDrafts td[colspan], html body #bodyQueue td[colspan], html body #
         </div>
         <div class="card-body" style="padding:0">
           <div class="table-scroll">
-            <table id="tblJustify"><thead><tr><th>Requester</th><th>Requests</th><th>Client SNs</th><th>Amount</th><th>Justification</th><th>Status</th><th>Decision</th></tr></thead>
+            <table id="tblJustify"><thead><tr><th>Requester</th><th>Requests</th><th>Client</th><th>Cost summary</th><th>Amount</th><th>Justification</th><th>Status</th><th>Decision</th></tr></thead>
             <tbody id="bodyJustify"></tbody></table>
           </div>
         </div>
@@ -5554,7 +5559,7 @@ html body #bodyDrafts td[colspan], html body #bodyQueue td[colspan], html body #
     <div class="card" id="mineJusCard" style="display:none">
       <div class="card-header"><div class="card-title">My justifications</div><span class="badge badge-gray" id="mineJusCount"></span></div>
       <div class="card-body" style="padding:0"><div class="table-scroll"><table id="tblMineJus"><thead><tr>
-        <th>Request</th><th>Project</th><th>Client SN</th><th>Amount</th><th>My reason</th><th>Submitted</th><th>Status</th><th>Reviewed by</th>
+        <th>Request</th><th>Project</th><th>Client</th><th>Cost summary</th><th>Requested</th><th>Paid</th><th>Amount</th><th>My reason</th><th>Justified</th><th>Status</th><th>Reviewed by</th>
       </tr></thead><tbody id="bodyMineJus"></tbody></table></div></div>
     </div>
     <div class="card" id="mineMainCard">
@@ -14421,12 +14426,19 @@ function openJustifyModal(st) {
   } else {
     // One justification per request (Client SN) — the reasons differ from client to client
     var cards = _justifyUnits.map(function(u, i) {
+      var x = jusUnitInfo_(u);
+      var who = x.clientName ? x.clientName : 'Client SN ' + (u.clientSN || '');
       return '<div class="jus-card">'
-        + '<div class="jus-card-h"><div><div class="jus-ref">' + govEsc_(u.refs.join(' + ')) + '</div>'
-        + '<div class="jus-meta">' + govEsc_(u.project) + ' · Client SN <strong>' + govEsc_(u.clientSN || '—') + '</strong></div></div>'
-        + '<div style="text-align:right"><div class="jus-amt">' + cur + ' ' + fmt(u.amount) + '</div>'
+        + '<div class="jus-card-h"><div style="min-width:0">'
+        + '<div class="jus-client">' + govEsc_(x.clientName || 'Client name not recorded') + '</div>'
+        + '<div class="jus-meta">Client SN <strong>' + govEsc_(u.clientSN || '—') + '</strong> · ' + govEsc_(u.project) + '</div>'
+        + '<div class="jus-meta">' + govEsc_(x.costSummary || '—') + (x.costItem && x.costItem !== x.costSummary ? ' <span style="color:#64748B">· ' + govEsc_(x.costItem) + '</span>' : '') + '</div>'
+        + '<div class="jus-ref">' + govEsc_(u.refs.join(' + ')) + '</div></div>'
+        + '<div style="text-align:right;flex-shrink:0"><div class="jus-amt">' + cur + ' ' + fmt(u.amount) + '</div>'
+        + '<div class="jus-dates"><span>Requested</span> ' + govEsc_(x.requestedAt ? fmtDateTime_(x.requestedAt) : '—') + '</div>'
+        + '<div class="jus-dates"><span>Paid</span> ' + govEsc_(x.paidAt ? fmtDateTime_(x.paidAt) : '—') + '</div>'
         + '<div class="jus-due">KOBO was due ' + (u.dueAt ? govEsc_(fmtDateTime_(new Date(u.dueAt).toISOString())) : '—') + '</div></div></div>'
-        + '<label for="justifyReason-' + i + '">Why was the survey for Client SN ' + govEsc_(u.clientSN || '') + ' not submitted? <span class="rq-req">*</span></label>'
+        + '<label for="justifyReason-' + i + '">Why was the survey for ' + govEsc_(who) + ' not submitted? <span class="rq-req">*</span></label>'
         + '<textarea id="justifyReason-' + i + '" class="jus-text" data-i="' + i + '" rows="3" placeholder="e.g. client relocated on 12 Nov, phone off — include dates"></textarea></div>';
     }).join('');
     body.innerHTML = '<div class="alert alert-warn" style="margin-bottom:12px"><div>Your account is flagged: ' + _justifyUnits.length + ' paid request'
@@ -14474,6 +14486,17 @@ function submitJustification() {
   govRefreshUi_();
 }
 
+/** Client name, cost summary and request / paid dates behind a KOBO unit (from its requests). */
+function jusUnitInfo_(u) {
+  var refs = (u && u.refs) || [];
+  var recs = (requestsStore || []).filter(function(r) { return r && refs.indexOf(String(r.ref)) !== -1; });
+  var pick = function(f) { for (var i = 0; i < recs.length; i++) if (recs[i][f]) return recs[i][f]; return ''; };
+  var cs = []; recs.forEach(function(r) { if (r.costSummary && cs.indexOf(r.costSummary) === -1) cs.push(r.costSummary); });
+  var earliest = function(f) { var t = recs.map(function(r) { return r[f]; }).filter(Boolean).sort(); return t[0] || ''; };
+  return { clientName: pick('clientName'), costSummary: cs.join(' + '), costItem: recs.length === 1 ? (recs[0].costItem || '') : '',
+    requestedAt: earliest('date'), paidAt: earliest('paidAt') || (u.paidAt ? new Date(u.paidAt).toISOString() : '') };
+}
+
 // ---------- Requester: status of my justifications ----------
 function myJustifications_() {
   var me = String((currentUser && currentUser.email) || '').toLowerCase(), nm = String((currentUser && currentUser.name) || '').trim().toLowerCase();
@@ -14487,7 +14510,9 @@ function myJustifications_() {
     var r0 = byRef[refs[0]] || {};
     var amt = parseFloat(j.amount);
     if (!(amt > 0)) amt = refs.reduce(function(s, x) { return s + (parseFloat((byRef[x] || {}).amount) || 0); }, 0);
+    var info = jusUnitInfo_({ refs: refs });
     return { id: j.id, refs: refs, project: j.project || r0.project || '', clientSN: j.clientSNs || r0.clientSN || '', amount: amt,
+      clientName: info.clientName, costSummary: info.costSummary, requestedAt: info.requestedAt, paidAt: info.paidAt,
       reason: j.reason || '', submittedAt: j.submittedAt, status: String(j.status || 'Pending'), reviewedBy: j.reviewedBy || '', reviewedAt: j.reviewedAt || '', reviewNote: j.reviewNote || '' };
   }).sort(function(a, b) { return String(b.submittedAt || '').localeCompare(String(a.submittedAt || '')); });
 }
@@ -14507,7 +14532,11 @@ function renderMyJustifications_() {
   body.innerHTML = list.length ? list.map(function(j) {
     return '<tr data-project="' + govEsc_(j.project) + '" data-status="' + govEsc_(j.status) + '" data-sn="' + govEsc_(j.clientSN) + '" data-date-submitted="' + govEsc_(j.submittedAt || '') + '">'
       + '<td style="font-family:ui-monospace,monospace;font-size:11.5px;font-weight:600;color:#1E4DB7">' + govEsc_(j.refs.join(' + ')) + '</td>'
-      + '<td>' + govEsc_(j.project) + '</td><td>' + govEsc_(j.clientSN || '—') + '</td>'
+      + '<td>' + govEsc_(j.project) + '</td>'
+      + '<td><div>' + govEsc_(j.clientName || '—') + '</div><div style="font-size:11px;color:var(--muted)">SN ' + govEsc_(j.clientSN || '—') + '</div></td>'
+      + '<td style="white-space:normal;max-width:200px">' + govEsc_(j.costSummary || '—') + '</td>'
+      + '<td style="font-size:12px;white-space:nowrap">' + govEsc_(j.requestedAt ? fmtDateTime_(j.requestedAt) : '—') + '</td>'
+      + '<td style="font-size:12px;white-space:nowrap">' + govEsc_(j.paidAt ? fmtDateTime_(j.paidAt) : '—') + '</td>'
       + '<td class="currency" style="white-space:nowrap">' + cur + ' ' + fmt(j.amount) + '</td>'
       + '<td style="white-space:normal;max-width:300px;font-size:12.5px">' + govEsc_(j.reason) + '</td>'
       + '<td style="font-size:12px;white-space:nowrap">' + govEsc_(fmtDateTime_(j.submittedAt)) + '</td>'
@@ -14516,7 +14545,7 @@ function renderMyJustifications_() {
           ? '<div style="font-weight:500">' + govEsc_(j.reviewedBy || '—') + '</div><div style="font-size:10.5px;color:var(--muted)">' + govEsc_(fmtDateTime_(j.reviewedAt)) + '</div>'
             + (j.reviewNote ? '<div class="jus-note">' + govEsc_(j.reviewNote) + '</div>' : '')
           : '<span style="color:var(--muted)">Not reviewed yet</span>') + '</td></tr>';
-  }).join('') : '<tr><td colspan="8" style="padding:28px;text-align:center;color:var(--muted)">You have not submitted any justifications.</td></tr>';
+  }).join('') : '<tr><td colspan="11" style="padding:28px;text-align:center;color:var(--muted)">You have not submitted any justifications.</td></tr>';
   try { enableSmartTable('bodyMineJus', { placeholder: 'Search justifications...', pageSize: 15, projectFilter: true, snDate: true,
     statusOptions: ['Pending', 'Approved', 'Rejected'], dateBases: [['submitted', 'Submitted']] }); } catch (e) {}
 }
@@ -14693,12 +14722,18 @@ function renderGovTabs_() {
       return '<tr data-status="' + govEsc_(j.status) + '">'
         + '<td style="font-size:12.5px;font-weight:500">' + govEsc_(j.requester) + '<div style="font-size:10.5px;color:var(--muted)">' + fmtDate(j.submittedAt) + '</div></td>'
         + '<td style="font-family:ui-monospace,monospace;font-size:11.5px">' + govEsc_((j.refs || []).join(', ')) + '</td>'
-        + '<td>' + govEsc_(j.clientSNs || '') + '</td>'
+        + (function() {
+            var refs = j.refs; if (typeof refs === 'string') { try { refs = JSON.parse(refs); } catch (e) { refs = String(refs).split(/[\s,]+/); } }
+            var x = jusUnitInfo_({ refs: (refs || []).map(String) });
+            return '<td><div>' + govEsc_(x.clientName || '—') + '</div><div style="font-size:11px;color:var(--muted)">SN ' + govEsc_(j.clientSNs || '—') + '</div></td>'
+              + '<td style="white-space:normal;max-width:200px;font-size:12.5px">' + govEsc_(x.costSummary || '—')
+              + '<div style="font-size:10.5px;color:var(--muted);white-space:nowrap">Req ' + govEsc_(x.requestedAt ? fmtDate(x.requestedAt) : '—') + ' · Paid ' + govEsc_(x.paidAt ? fmtDate(x.paidAt) : '—') + '</div></td>';
+          })()
         + '<td class="currency">' + cur + ' ' + fmt(j.amount || 0) + '</td>'
         + '<td style="font-size:12.5px;max-width:320px;white-space:normal">' + govEsc_(j.reason) + '</td>'
         + '<td><span class="badge ' + st + '">' + govEsc_(j.status) + '</span></td>'
         + '<td style="white-space:nowrap">' + act + '</td></tr>';
-    }).join('') : '<tr><td colspan="7" style="padding:24px;text-align:center;color:var(--muted)">No justifications submitted</td></tr>';
+    }).join('') : '<tr><td colspan="8" style="padding:24px;text-align:center;color:var(--muted)">No justifications submitted</td></tr>';
   }
 }
 
@@ -14719,7 +14754,9 @@ function renderGovBanner_() {
     el.innerHTML = '<div class="alert alert-info" style="justify-content:space-between;align-items:flex-start;gap:10px"><div><strong>'
       + st.review.length + ' justification' + (st.review.length === 1 ? ' is' : 's are') + ' waiting for review.</strong> New requests unlock once each one is decided.'
       + '<ul style="margin:6px 0 0 18px;padding:0">' + st.review.slice(0, 5).map(function(u) {
-          return '<li>Client SN <strong>' + govEsc_(u.clientSN) + '</strong> (' + govEsc_(u.project) + ') · ' + cur + ' ' + fmt(u.amount) + ' · <span class="badge badge-gold">Pending review</span></li>';
+          var x = jusUnitInfo_(u);
+          return '<li><strong>' + govEsc_(x.clientName || 'Client') + '</strong> · SN ' + govEsc_(u.clientSN) + ' · ' + govEsc_(x.costSummary || u.project)
+            + ' · paid ' + govEsc_(x.paidAt ? fmtDate(x.paidAt) : '—') + ' · ' + cur + ' ' + fmt(u.amount) + ' · <span class="badge badge-gold">Pending review</span></li>';
         }).join('') + '</ul>' + (st.review.length > 5 ? '<div>+' + (st.review.length - 5) + ' more</div>' : '') + '</div>'
       + '<button class="btn btn-ghost btn-sm" onclick="filterHistory(\'justif\')">View status</button></div>';
   } else {
