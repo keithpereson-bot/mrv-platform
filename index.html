@@ -14450,8 +14450,7 @@ function openJustifyModal(st) {
     }).join('');
     body.innerHTML = '<div class="alert alert-warn" style="margin-bottom:12px"><div>Your account is flagged: ' + _justifyUnits.length + ' paid request'
       + (_justifyUnits.length === 1 ? ' has' : 's have') + ' no KOBO survey within ' + ((govStore.koboConfig || {}).windowHours || 24) + ' hours. '
-      + 'Give a separate reason for <strong>each</strong> request below. Each one is approved or rejected on its own; '
-      + 'a rejected one is recovered from your final stipend.</div></div>' + cards;
+      + 'Give a separate reason for <strong>each</strong> request below.</div></div>' + cards;
     foot.innerHTML = '<span class="jus-count" id="jusCount"></span><span style="flex:1"></span>'
       + '<button class="btn btn-ghost" onclick="closeModal(\'justifyModal\')">Cancel</button>'
       + '<button class="btn btn-primary" id="jusSubmitBtn" onclick="submitJustification()">Submit justifications</button>';
