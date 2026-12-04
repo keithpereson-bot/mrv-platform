@@ -4522,6 +4522,92 @@ html body .kpi-pop table.kpi-pop-t th { border-bottom:1px solid #E2E8F0 !importa
 html body .kpi-pop table.kpi-pop-t tr.sum td { border-top:1.5px solid #CBD5E1 !important; background:#F8FAFC !important; }
 
 html body .kpi-pop-formula { font-size:12.5px; color:#334155; background:#F8FAFC; border:1px dashed #CBD5E1; border-radius:7px; padding:6px 9px; margin-bottom:6px; font-weight:600; }
+
+/* ================= PHONES: tables become cards, filters fold away ================= */
+.tbl-ftoggle { display:none; }
+@media (max-width: 768px) {
+  /* ---- filter bar: search + "Filters" button; the rest opens on demand ---- */
+  html body .table-filter-bar { display:flex !important; flex-wrap:wrap !important; gap:8px !important; padding:10px 12px !important; align-items:center; }
+  html body .table-filter-bar > .table-filter-wrap { flex:1 1 0 !important; min-width:0 !important; order:1; }
+  html body .table-filter-bar > .table-filter-wrap input { font-size:16px !important; height:40px; }
+  html body .table-filter-bar > .tbl-refchip { order:0; flex:1 1 100%; justify-content:space-between; }
+  html body .table-filter-bar > .tbl-ftoggle { display:inline-flex; order:2; align-items:center; gap:6px; height:40px; padding:0 12px; border:1px solid #CBD5E1; border-radius:9px; background:#fff; color:#0F172A; font-size:14px; font-weight:600; cursor:pointer; flex-shrink:0; }
+  html body .table-filter-bar > .tbl-ftoggle .tbl-fcount { background:#1E4DB7; color:#fff; border-radius:999px; font-size:11px; min-width:18px; height:18px; line-height:18px; text-align:center; padding:0 5px; }
+  html body .table-filter-bar > .tbl-ftoggle .tbl-fcount:empty { display:none; }
+  html body .table-filter-bar > .tbl-ftoggle.has-active { border-color:#1E4DB7; color:#1E4DB7; }
+  html body .table-filter-bar > *:not(.table-filter-wrap):not(.tbl-ftoggle):not(.tbl-refchip) { display:none !important; order:3; }
+  html body .table-filter-bar.is-open > *:not(.table-filter-wrap):not(.tbl-ftoggle):not(.tbl-refchip) { display:flex !important; flex:1 1 calc(50% - 4px) !important; min-width:0 !important; width:auto !important; }
+  html body .table-filter-bar.is-open > select, html body .table-filter-bar.is-open > input { height:42px !important; font-size:15px !important; }
+  html body .table-filter-bar.is-open > .tbl-date-wrap { align-items:center; gap:6px; }
+  html body .table-filter-bar.is-open > .tbl-date-wrap > select, html body .table-filter-bar.is-open > .tbl-date-wrap > input { flex:1; min-width:0; height:42px; font-size:15px; }
+  html body .table-filter-bar.is-open > .tbl-basis-wrap { flex:1 1 100% !important; }
+  html body .table-filter-bar.is-open > .tbl-sn { flex:1 1 100% !important; }
+  html body .table-filter-bar.is-open > button.btn { flex:1 1 100% !important; justify-content:center; height:40px; }
+  html body .table-filter-bar.is-open { background:#F8FAFC; border-bottom:1px solid #E2E8F0; }
+
+  /* ---- request tables as cards ---- */
+  html body #tblDrafts thead, html body #tblQueue thead, html body #tblPaid thead, html body #tblRejects thead, html body #tblJustify thead, html body #tblMine thead, html body #tblMineJus thead { display:none !important; }
+  html body #tblDrafts, html body #tblQueue, html body #tblPaid, html body #tblRejects, html body #tblJustify, html body #tblMine, html body #tblMineJus { display:block !important; width:100% !important; min-width:0 !important; border:none !important; }
+  html body #tblDrafts tbody, html body #tblQueue tbody, html body #tblPaid tbody, html body #tblRejects tbody, html body #tblJustify tbody, html body #tblMine tbody, html body #tblMineJus tbody { display:block !important; width:100% !important; }
+  html body #view-requests .table-scroll, html body #view-history .table-scroll { overflow:visible !important; max-height:none !important; padding:10px !important; background:#F1F5F9; }
+  html body #tblDrafts tbody tr, html body #tblQueue tbody tr, html body #tblPaid tbody tr, html body #tblRejects tbody tr, html body #tblJustify tbody tr, html body #tblMine tbody tr, html body #tblMineJus tbody tr { display:grid !important; grid-template-columns:minmax(0,1fr) auto; column-gap:12px; row-gap:3px; padding:12px 14px !important; margin:0 0 10px !important;
+      border:1px solid #E2E8F0 !important; border-radius:12px; background:#fff !important; position:relative; box-shadow:0 1px 2px rgba(15,23,42,.05); }
+  html body #tblDrafts tbody tr > td, html body #tblQueue tbody tr > td, html body #tblPaid tbody tr > td, html body #tblRejects tbody tr > td, html body #tblJustify tbody tr > td, html body #tblMine tbody tr > td, html body #tblMineJus tbody tr > td { display:block !important; grid-column:1 / -1; padding:3px 0 !important; border:none !important; background:none !important; box-shadow:none !important;
+      font-size:13px !important; text-align:right !important; white-space:normal !important; min-width:0 !important; max-width:none !important; width:auto !important; height:auto !important; }
+  html body #tblDrafts tbody tr > td::before, html body #tblQueue tbody tr > td::before, html body #tblPaid tbody tr > td::before, html body #tblRejects tbody tr > td::before, html body #tblJustify tbody tr > td::before, html body #tblMine tbody tr > td::before, html body #tblMineJus tbody tr > td::before { content:attr(data-label); float:left; margin-right:10px; color:#64748B; font-size:11.5px; font-weight:600 !important; text-align:left; line-height:1.6; }
+  html body #tblDrafts tbody tr > td.is-empty, html body #tblQueue tbody tr > td.is-empty, html body #tblPaid tbody tr > td.is-empty, html body #tblRejects tbody tr > td.is-empty, html body #tblJustify tbody tr > td.is-empty, html body #tblMine tbody tr > td.is-empty, html body #tblMineJus tbody tr > td.is-empty { display:none !important; }
+  html body #tblDrafts tbody tr > td[colspan], html body #tblQueue tbody tr > td[colspan], html body #tblPaid tbody tr > td[colspan], html body #tblRejects tbody tr > td[colspan], html body #tblJustify tbody tr > td[colspan], html body #tblMine tbody tr > td[colspan], html body #tblMineJus tbody tr > td[colspan] { text-align:center !important; }
+  html body #tblDrafts tbody tr > td[colspan]::before, html body #tblQueue tbody tr > td[colspan]::before, html body #tblPaid tbody tr > td[colspan]::before, html body #tblRejects tbody tr > td[colspan]::before, html body #tblJustify tbody tr > td[colspan]::before, html body #tblMine tbody tr > td[colspan]::before, html body #tblMineJus tbody tr > td[colspan]::before { content:none; }
+  html body #tblDrafts tbody tr:has(> td[colspan]), html body #tblQueue tbody tr:has(> td[colspan]), html body #tblPaid tbody tr:has(> td[colspan]), html body #tblRejects tbody tr:has(> td[colspan]), html body #tblJustify tbody tr:has(> td[colspan]), html body #tblMine tbody tr:has(> td[colspan]), html body #tblMineJus tbody tr:has(> td[colspan]) { display:block !important; }
+  /* title + amount on the first line */
+  html body #tblDrafts tbody tr > td[data-col="cost-summary"], html body #tblQueue tbody tr > td[data-col="cost-summary"], html body #tblPaid tbody tr > td[data-col="cost-summary"], html body #tblRejects tbody tr > td[data-col="cost-summary"], html body #tblJustify tbody tr > td[data-col="cost-summary"], html body #tblMine tbody tr > td[data-col="cost-summary"], html body #tblMineJus tbody tr > td[data-col="cost-summary"] { order:-5; grid-column:1; text-align:left !important; font-size:15px !important; line-height:1.3; }
+  html body #tblDrafts tbody tr > td[data-col="amount"], html body #tblQueue tbody tr > td[data-col="amount"], html body #tblPaid tbody tr > td[data-col="amount"], html body #tblRejects tbody tr > td[data-col="amount"], html body #tblJustify tbody tr > td[data-col="amount"], html body #tblMine tbody tr > td[data-col="amount"], html body #tblMineJus tbody tr > td[data-col="amount"] { order:-5; grid-column:2; font-size:16px !important; font-weight:800 !important; white-space:nowrap !important; }
+  html body #tblDrafts tbody tr > td[data-col="request-id"], html body #tblQueue tbody tr > td[data-col="request-id"], html body #tblPaid tbody tr > td[data-col="request-id"], html body #tblRejects tbody tr > td[data-col="request-id"], html body #tblJustify tbody tr > td[data-col="request-id"], html body #tblMine tbody tr > td[data-col="request-id"], html body #tblMineJus tbody tr > td[data-col="request-id"], html body #tblDrafts tbody tr > td[data-col="request"], html body #tblQueue tbody tr > td[data-col="request"], html body #tblPaid tbody tr > td[data-col="request"], html body #tblRejects tbody tr > td[data-col="request"], html body #tblJustify tbody tr > td[data-col="request"], html body #tblMine tbody tr > td[data-col="request"], html body #tblMineJus tbody tr > td[data-col="request"], html body #tblDrafts tbody tr > td[data-col="requests"], html body #tblQueue tbody tr > td[data-col="requests"], html body #tblPaid tbody tr > td[data-col="requests"], html body #tblRejects tbody tr > td[data-col="requests"], html body #tblJustify tbody tr > td[data-col="requests"], html body #tblMine tbody tr > td[data-col="requests"], html body #tblMineJus tbody tr > td[data-col="requests"] { order:-4; text-align:left !important; font-size:11px !important; color:#64748B; }
+  html body #tblDrafts tbody tr > td[data-col="client"], html body #tblQueue tbody tr > td[data-col="client"], html body #tblPaid tbody tr > td[data-col="client"], html body #tblRejects tbody tr > td[data-col="client"], html body #tblJustify tbody tr > td[data-col="client"], html body #tblMine tbody tr > td[data-col="client"], html body #tblMineJus tbody tr > td[data-col="client"] { order:-3; }
+  html body #tblDrafts tbody tr > td[data-col="details"], html body #tblQueue tbody tr > td[data-col="details"], html body #tblPaid tbody tr > td[data-col="details"], html body #tblRejects tbody tr > td[data-col="details"], html body #tblJustify tbody tr > td[data-col="details"], html body #tblMine tbody tr > td[data-col="details"], html body #tblMineJus tbody tr > td[data-col="details"], html body #tblDrafts tbody tr > td[data-col="justification"], html body #tblQueue tbody tr > td[data-col="justification"], html body #tblPaid tbody tr > td[data-col="justification"], html body #tblRejects tbody tr > td[data-col="justification"], html body #tblJustify tbody tr > td[data-col="justification"], html body #tblMine tbody tr > td[data-col="justification"], html body #tblMineJus tbody tr > td[data-col="justification"], html body #tblDrafts tbody tr > td[data-col="my-reason"], html body #tblQueue tbody tr > td[data-col="my-reason"], html body #tblPaid tbody tr > td[data-col="my-reason"], html body #tblRejects tbody tr > td[data-col="my-reason"], html body #tblJustify tbody tr > td[data-col="my-reason"], html body #tblMine tbody tr > td[data-col="my-reason"], html body #tblMineJus tbody tr > td[data-col="my-reason"], html body #tblDrafts tbody tr > td[data-col="reason"], html body #tblQueue tbody tr > td[data-col="reason"], html body #tblPaid tbody tr > td[data-col="reason"], html body #tblRejects tbody tr > td[data-col="reason"], html body #tblJustify tbody tr > td[data-col="reason"], html body #tblMine tbody tr > td[data-col="reason"], html body #tblMineJus tbody tr > td[data-col="reason"] { order:6; text-align:left !important; border-top:1px dashed #E2E8F0 !important; padding-top:7px !important; margin-top:4px; }
+  html body #tblDrafts tbody tr > td[data-col="details"]::before, html body #tblQueue tbody tr > td[data-col="details"]::before, html body #tblPaid tbody tr > td[data-col="details"]::before, html body #tblRejects tbody tr > td[data-col="details"]::before, html body #tblJustify tbody tr > td[data-col="details"]::before, html body #tblMine tbody tr > td[data-col="details"]::before, html body #tblMineJus tbody tr > td[data-col="details"]::before { content:none; }
+  html body #tblDrafts tbody tr > td[data-col="cost-summary"]::before, html body #tblQueue tbody tr > td[data-col="cost-summary"]::before, html body #tblPaid tbody tr > td[data-col="cost-summary"]::before, html body #tblRejects tbody tr > td[data-col="cost-summary"]::before, html body #tblJustify tbody tr > td[data-col="cost-summary"]::before, html body #tblMine tbody tr > td[data-col="cost-summary"]::before, html body #tblMineJus tbody tr > td[data-col="cost-summary"]::before, html body #tblDrafts tbody tr > td[data-col="amount"]::before, html body #tblQueue tbody tr > td[data-col="amount"]::before, html body #tblPaid tbody tr > td[data-col="amount"]::before, html body #tblRejects tbody tr > td[data-col="amount"]::before, html body #tblJustify tbody tr > td[data-col="amount"]::before, html body #tblMine tbody tr > td[data-col="amount"]::before, html body #tblMineJus tbody tr > td[data-col="amount"]::before, html body #tblDrafts tbody tr > td[data-col="request-id"]::before, html body #tblQueue tbody tr > td[data-col="request-id"]::before, html body #tblPaid tbody tr > td[data-col="request-id"]::before, html body #tblRejects tbody tr > td[data-col="request-id"]::before, html body #tblJustify tbody tr > td[data-col="request-id"]::before, html body #tblMine tbody tr > td[data-col="request-id"]::before, html body #tblMineJus tbody tr > td[data-col="request-id"]::before { content:none; }
+  /* actions: full-width buttons at the bottom */
+  html body #tblDrafts tbody tr > td[data-col="action"], html body #tblQueue tbody tr > td[data-col="action"], html body #tblPaid tbody tr > td[data-col="action"], html body #tblRejects tbody tr > td[data-col="action"], html body #tblJustify tbody tr > td[data-col="action"], html body #tblMine tbody tr > td[data-col="action"], html body #tblMineJus tbody tr > td[data-col="action"], html body #tblDrafts tbody tr > td[data-col="decision"], html body #tblQueue tbody tr > td[data-col="decision"], html body #tblPaid tbody tr > td[data-col="decision"], html body #tblRejects tbody tr > td[data-col="decision"], html body #tblJustify tbody tr > td[data-col="decision"], html body #tblMine tbody tr > td[data-col="decision"], html body #tblMineJus tbody tr > td[data-col="decision"], html body #tblDrafts tbody tr > td.is-actions, html body #tblQueue tbody tr > td.is-actions, html body #tblPaid tbody tr > td.is-actions, html body #tblRejects tbody tr > td.is-actions, html body #tblJustify tbody tr > td.is-actions, html body #tblMine tbody tr > td.is-actions, html body #tblMineJus tbody tr > td.is-actions { order:20; text-align:left !important; border-top:1px solid #F1F5F9 !important; padding-top:10px !important; margin-top:6px; }
+  html body #tblDrafts tbody tr > td[data-col="action"]::before, html body #tblQueue tbody tr > td[data-col="action"]::before, html body #tblPaid tbody tr > td[data-col="action"]::before, html body #tblRejects tbody tr > td[data-col="action"]::before, html body #tblJustify tbody tr > td[data-col="action"]::before, html body #tblMine tbody tr > td[data-col="action"]::before, html body #tblMineJus tbody tr > td[data-col="action"]::before, html body #tblDrafts tbody tr > td[data-col="decision"]::before, html body #tblQueue tbody tr > td[data-col="decision"]::before, html body #tblPaid tbody tr > td[data-col="decision"]::before, html body #tblRejects tbody tr > td[data-col="decision"]::before, html body #tblJustify tbody tr > td[data-col="decision"]::before, html body #tblMine tbody tr > td[data-col="decision"]::before, html body #tblMineJus tbody tr > td[data-col="decision"]::before, html body #tblDrafts tbody tr > td.is-actions::before, html body #tblQueue tbody tr > td.is-actions::before, html body #tblPaid tbody tr > td.is-actions::before, html body #tblRejects tbody tr > td.is-actions::before, html body #tblJustify tbody tr > td.is-actions::before, html body #tblMine tbody tr > td.is-actions::before, html body #tblMineJus tbody tr > td.is-actions::before { content:none; }
+  html body #tblDrafts tbody tr > td[data-col="action"] .btn, html body #tblQueue tbody tr > td[data-col="action"] .btn, html body #tblPaid tbody tr > td[data-col="action"] .btn, html body #tblRejects tbody tr > td[data-col="action"] .btn, html body #tblJustify tbody tr > td[data-col="action"] .btn, html body #tblMine tbody tr > td[data-col="action"] .btn, html body #tblMineJus tbody tr > td[data-col="action"] .btn, html body #tblDrafts tbody tr > td[data-col="decision"] .btn, html body #tblQueue tbody tr > td[data-col="decision"] .btn, html body #tblPaid tbody tr > td[data-col="decision"] .btn, html body #tblRejects tbody tr > td[data-col="decision"] .btn, html body #tblJustify tbody tr > td[data-col="decision"] .btn, html body #tblMine tbody tr > td[data-col="decision"] .btn, html body #tblMineJus tbody tr > td[data-col="decision"] .btn { min-height:40px; }
+  html body #tblDrafts tbody tr > td[data-col="action"] > div, html body #tblQueue tbody tr > td[data-col="action"] > div { display:flex !important; gap:8px; flex-wrap:wrap; justify-content:stretch; }
+  html body #tblDrafts tbody tr > td[data-col="action"] .btn-approve, html body #tblDrafts tbody tr > td[data-col="action"] .btn-reject,
+  html body #tblQueue tbody tr > td[data-col="action"] .btn, html body #tblJustify tbody tr > td[data-col="decision"] .btn { flex:1 1 0; justify-content:center; }
+  /* selection tick box: top-left corner */
+  html body #tblDrafts tbody tr > td[data-col="select"], html body #tblQueue tbody tr > td[data-col="select"], html body #tblPaid tbody tr > td[data-col="select"], html body #tblRejects tbody tr > td[data-col="select"], html body #tblJustify tbody tr > td[data-col="select"], html body #tblMine tbody tr > td[data-col="select"], html body #tblMineJus tbody tr > td[data-col="select"] { position:absolute !important; top:14px; left:12px; padding:0 !important; width:auto !important; grid-column:auto !important; grid-row:auto !important; }
+  html body #tblDrafts tbody tr > td[data-col="select"]::before, html body #tblQueue tbody tr > td[data-col="select"]::before, html body #tblPaid tbody tr > td[data-col="select"]::before, html body #tblRejects tbody tr > td[data-col="select"]::before, html body #tblJustify tbody tr > td[data-col="select"]::before, html body #tblMine tbody tr > td[data-col="select"]::before, html body #tblMineJus tbody tr > td[data-col="select"]::before { content:none; }
+  html body #tblDrafts tbody tr:has(> td[data-col="select"] input), html body #tblQueue tbody tr:has(> td[data-col="select"] input), html body #tblPaid tbody tr:has(> td[data-col="select"] input), html body #tblRejects tbody tr:has(> td[data-col="select"] input), html body #tblJustify tbody tr:has(> td[data-col="select"] input), html body #tblMine tbody tr:has(> td[data-col="select"] input), html body #tblMineJus tbody tr:has(> td[data-col="select"] input) { padding-left:42px !important; }
+  html body #tblDrafts tbody tr > td[data-col="select"] input, html body #tblQueue tbody tr > td[data-col="select"] input, html body #tblPaid tbody tr > td[data-col="select"] input, html body #tblRejects tbody tr > td[data-col="select"] input, html body #tblJustify tbody tr > td[data-col="select"] input, html body #tblMine tbody tr > td[data-col="select"] input, html body #tblMineJus tbody tr > td[data-col="select"] input { width:20px; height:20px; }
+  /* keep the Requests-tab colours as card tints */
+  html body #bodyDrafts tr[data-status="Pending"], html body #bodyDrafts tr[data-status="Draft"] { background:#FDE2E2 !important; border-color:#F5C2C2 !important; border-left:4px solid #E05252 !important; }
+  html body #bodyDrafts tr.rq-excess-row { background:#DCEBFF !important; border-color:#B9D4F7 !important; border-left:4px solid #2F6FDB !important; }
+  /* pager: compact */
+  html body .table-pagination { flex-wrap:wrap; gap:8px; justify-content:center !important; padding:10px !important; }
+  html body .table-pagination .tbl-meta { flex-basis:100%; text-align:center; }
+}
+
+@media (max-width: 768px) {
+  html body .table-filter-bar > .table-filter-wrap { width:auto !important; max-width:none !important; }
+  html body .table-filter-bar > .table-filter-wrap input { width:100% !important; min-width:0 !important; box-sizing:border-box; }
+}
+
+@media (max-width: 768px) {
+  /* search + Filters always share the first line; opened filters go below */
+  html body .table-filter-bar > .table-filter-wrap { flex:1 1 calc(100% - 120px) !important; }
+  /* action buttons share the card width */
+  html body #tblDrafts tbody tr > td[data-col="action"], html body #tblQueue tbody tr > td[data-col="action"],
+  html body #tblRejects tbody tr > td[data-col="action"], html body #tblJustify tbody tr > td[data-col="decision"] { display:flex !important; flex-wrap:wrap; gap:8px; align-items:stretch; }
+  html body #tblDrafts tbody tr > td[data-col="action"] > .btn, html body #tblQueue tbody tr > td[data-col="action"] > .btn,
+  html body #tblRejects tbody tr > td[data-col="action"] > .btn, html body #tblJustify tbody tr > td[data-col="decision"] > .btn,
+  html body #tblDrafts tbody tr > td[data-col="action"] > div > .btn { flex:1 1 0; justify-content:center; min-height:42px; font-size:14px !important; }
+  html body #tblDrafts tbody tr > td[data-col="action"] > div { flex:1 1 100%; }
+  html body #tblDrafts tbody tr > td[data-col="action"] .btn-icon, html body #tblDrafts tbody tr > td[data-col="action"] .rq-more, html body #tblDrafts tbody tr > td[data-col="action"] button[title] { flex:0 0 44px !important; }
+}
+
+@media (max-width: 768px) {
+  html body table tbody tr > td .btn.is-icon-only, html body table tbody tr > td button.is-icon-only { flex:0 0 46px !important; min-width:46px; padding:0 !important; justify-content:center; }
+}
 </style>
 </head>
 <body>
@@ -20783,6 +20869,79 @@ async function prfPullFromSheets() {
   document.addEventListener('keydown', function(e) {
     if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && isNum(e.target)) e.preventDefault();
   }, true);
+})();
+</script>
+
+<script>
+/* Phones: label every table cell (cards show "Label  value"), hide empty cells, and fold filters behind a button. */
+(function() {
+  var TABLES = ['tblDrafts', 'tblQueue', 'tblPaid', 'tblRejects', 'tblJustify', 'tblMine', 'tblMineJus'];
+  function key(t) { return String(t || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  function label(tbl) {
+    var heads = Array.prototype.map.call(tbl.querySelectorAll('thead th'), function(th) { return th.textContent.trim(); });
+    Array.prototype.forEach.call(tbl.querySelectorAll('tbody > tr'), function(tr) {
+      var i = 0;
+      Array.prototype.forEach.call(tr.children, function(td) {
+        if (td.tagName !== 'TD') return;
+        if (td.hasAttribute('colspan')) { i += parseInt(td.getAttribute('colspan'), 10) || 1; return; }
+        var h = heads[i] || '';
+        var k = key(h);
+        if (!k && td.querySelector('input[type=checkbox]')) k = 'select';
+        if (!k && td.querySelector('button, .btn')) { k = 'action'; td.classList.add('is-actions'); }
+        if (td.getAttribute('data-col') !== k) td.setAttribute('data-col', k);
+        if (td.getAttribute('data-label') !== h) td.setAttribute('data-label', h);
+        var txt = td.textContent.replace(/\s+/g, ' ').trim();
+        var empty = (!txt || txt === '—' || txt === '-') && !td.querySelector('img, input, button, svg, canvas, .badge');
+        td.classList.toggle('is-empty', empty);
+        Array.prototype.forEach.call(td.querySelectorAll('button, .btn'), function(b) { b.classList.toggle('is-icon-only', !b.textContent.trim()); });
+        i++;
+      });
+    });
+  }
+  var pending = {};
+  function schedule(id) {
+    if (pending[id]) return;
+    pending[id] = true;
+    requestAnimationFrame(function() { pending[id] = false; var t = document.getElementById(id); if (t) label(t); });
+  }
+  function watch() {
+    TABLES.forEach(function(id) {
+      var t = document.getElementById(id); if (!t || t.__mlWatch) return;
+      var tb = t.tBodies[0]; if (!tb) return;
+      t.__mlWatch = true;
+      new MutationObserver(function() { schedule(id); }).observe(tb, { childList: true, subtree: true, characterData: false });
+      schedule(id);
+    });
+  }
+  // Filters button on every table filter bar
+  function countActive(bar) {
+    var n = 0;
+    Array.prototype.forEach.call(bar.querySelectorAll('select, input'), function(el) {
+      if (el.closest('.table-filter-wrap')) return;                       // search box is always visible
+      if (el.tagName === 'SELECT') { var def = el.getAttribute('data-def'); if (def ? el.value !== def : el.selectedIndex > 0 && el.value) n++; }
+      else if (el.value) n++;
+    });
+    return n;
+  }
+  function enhance(bar) {
+    if (bar.__ft) return;
+    var hasExtra = Array.prototype.some.call(bar.children, function(c) { return !c.classList.contains('table-filter-wrap') && !c.classList.contains('tbl-refchip'); });
+    if (!hasExtra) return;
+    bar.__ft = true;
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'tbl-ftoggle'; btn.setAttribute('aria-expanded', 'false');
+    btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>Filters<span class="tbl-fcount"></span>';
+    var wrap = bar.querySelector('.table-filter-wrap');
+    if (wrap && wrap.nextSibling) bar.insertBefore(btn, wrap.nextSibling); else bar.appendChild(btn);
+    var upd = function() { var n = countActive(bar); btn.querySelector('.tbl-fcount').textContent = n ? String(n) : ''; btn.classList.toggle('has-active', n > 0); };
+    btn.addEventListener('click', function() { var o = bar.classList.toggle('is-open'); btn.setAttribute('aria-expanded', o ? 'true' : 'false'); });
+    bar.addEventListener('change', upd); bar.addEventListener('input', upd);
+    bar.addEventListener('click', function(e) { if (e.target.closest('button') && !e.target.closest('.tbl-ftoggle')) setTimeout(upd, 0); });
+    upd();
+  }
+  function scan() { watch(); Array.prototype.forEach.call(document.querySelectorAll('.table-filter-bar'), enhance); }
+  new MutationObserver(function() { clearTimeout(scan._t); scan._t = setTimeout(scan, 120); }).observe(document.documentElement, { childList: true, subtree: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scan); else scan();
 })();
 </script>
 </body>
