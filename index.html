@@ -4486,6 +4486,11 @@ html body .jus-card label .jus-cname { font-weight:800 !important; }
 html body #tblJustify td.jus-dt { white-space:nowrap; font-size:12px; }
 html body #tblJustify td.jus-dt .jus-dt-t { font-size:11px; color:#64748B; font-weight:600 !important; }
 html body #tblJustify td.currency { white-space:nowrap; }
+
+/* No up/down spinner on number boxes */
+html body input[type=number]::-webkit-outer-spin-button,
+html body input[type=number]::-webkit-inner-spin-button { -webkit-appearance:none !important; margin:0 !important; }
+html body input[type=number] { -moz-appearance:textfield !important; appearance:textfield !important; }
 </style>
 </head>
 <body>
@@ -20575,5 +20580,21 @@ async function prfPullFromSheets() {
 </div>
 
 <div id="__mrv_end" hidden></div>
+
+<script>
+/* Number boxes never change by mouse wheel / trackpad scroll (a scroll once turned 70 into 63).
+   The wheel scrolls the page instead; the spinner arrows are hidden. */
+(function() {
+  function isNum(el) { return el && el.tagName === 'INPUT' && el.type === 'number'; }
+  document.addEventListener('wheel', function(e) {
+    var el = document.activeElement;
+    if (isNum(el) && (e.target === el || el.contains(e.target))) el.blur();   // value stays, page scrolls
+  }, { capture: true, passive: true });
+  // Arrow keys also nudge number boxes — block that so a stray key press cannot change an amount
+  document.addEventListener('keydown', function(e) {
+    if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && isNum(e.target)) e.preventDefault();
+  }, true);
+})();
+</script>
 </body>
 </html>
