@@ -4491,6 +4491,35 @@ html body #tblJustify td.currency { white-space:nowrap; }
 html body input[type=number]::-webkit-outer-spin-button,
 html body input[type=number]::-webkit-inner-spin-button { -webkit-appearance:none !important; margin:0 !important; }
 html body input[type=number] { -moz-appearance:textfield !important; appearance:textfield !important; }
+
+/* KPI cards that explain their calculation on hover / tap */
+html body .stat-card.kpi-calc { position:relative; cursor:help; outline:none; }
+html body .kpi-calc-i { display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px; border-radius:50%; border:1px solid #94A3B8; color:#64748B; font-size:9.5px; font-weight:700; font-style:italic; font-family:Georgia,serif; margin-left:4px; vertical-align:1px; text-transform:none; }
+html body .kpi-pop { display:none; position:absolute; top:calc(100% + 6px); left:0; z-index:60; width:max-content; min-width:300px; max-width:min(440px, 90vw); background:#fff; color:#0F172A; border:1px solid #CBD5E1; border-radius:10px; box-shadow:0 14px 34px rgba(15,23,42,.18); padding:12px 14px; font-size:12.5px; text-align:left; cursor:default; }
+html body .stat-card.kpi-calc:hover .kpi-pop, html body .stat-card.kpi-calc:focus-within .kpi-pop, html body .stat-card.kpi-calc:focus .kpi-pop { display:block; }
+html body .kpi-pop-h { font-weight:700; font-size:13px; margin-bottom:6px; }
+html body .kpi-pop-t { width:100%; border-collapse:collapse; min-width:0 !important; }
+html body .kpi-pop-t th { font-size:10.5px; text-transform:uppercase; color:#64748B; font-weight:600; padding:2px 4px; border-bottom:1px solid #E2E8F0; text-align:left; background:none; position:static; }
+html body .kpi-pop-t td { padding:3px 4px; border-bottom:1px solid #F1F5F9; white-space:nowrap; }
+html body .kpi-pop-t .n, html body .kpi-pop-t .a { text-align:right; font-variant-numeric:tabular-nums; }
+html body .kpi-pop-t tr.sum td { border-top:1.5px solid #CBD5E1; background:#F8FAFC; font-weight:700; }
+html body .kpi-pop-f { margin-top:8px; padding:7px 9px; background:#EFF4FF; border-radius:7px; font-size:13px; }
+html body .kpi-pop-note { margin-top:6px; font-size:11.5px; color:#64748B; white-space:normal; }
+html body .gov-kpis { overflow:visible !important; }
+/* "Records from a KPI" chip in table filter bars */
+html body .tbl-refchip { display:inline-flex; align-items:center; gap:6px; background:#1E4DB7; color:#fff; border-radius:999px; padding:3px 4px 3px 11px; font-size:12px; font-weight:600; max-width:100%; }
+html body .tbl-refchip span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html body .tbl-refchip button { border:none; background:rgba(255,255,255,.22); color:#fff; width:20px; height:20px; border-radius:50%; cursor:pointer; font-size:14px; line-height:1; padding:0; flex-shrink:0; }
+html body .tbl-refchip button:hover { background:rgba(255,255,255,.4); }
+
+html body .stat-card.kpi-calc { overflow:visible !important; }
+html body .stat-card.kpi-calc:hover, html body .stat-card.kpi-calc:focus, html body .stat-card.kpi-calc:focus-within { z-index:70 !important; }
+html body #dashGov, html body #dashGov .stats { overflow:visible !important; }
+
+html body .kpi-pop table.kpi-pop-t { border:none !important; background:none !important; width:100%; table-layout:auto; }
+html body .kpi-pop table.kpi-pop-t th, html body .kpi-pop table.kpi-pop-t td { padding:3px 6px !important; border:none !important; border-bottom:1px solid #F1F5F9 !important; font-size:12px !important; height:auto !important; line-height:1.35 !important; background:none; }
+html body .kpi-pop table.kpi-pop-t th { border-bottom:1px solid #E2E8F0 !important; font-size:10.5px !important; }
+html body .kpi-pop table.kpi-pop-t tr.sum td { border-top:1.5px solid #CBD5E1 !important; background:#F8FAFC !important; }
 </style>
 </head>
 <body>
@@ -6830,15 +6859,9 @@ function renderDashboard() {
     '<div class="stat-card" data-kpi="budget"><div class="stat-label">Total Budget</div>'
       +'<div class="stat-value teal">'+fmtK(budgeted, cur0)+'</div>'
       +'<div class="stat-sub">'+C.budgetLines.length+' lines · '+Object.keys(projN).length+' project(s)</div></div>'
-    +'<div class="stat-card" data-kpi="prfPaid"><div class="stat-label">Funds paid in (PRFs)</div>'
-      +'<div class="stat-value teal">'+fmtK(prfPaidIn, cur0)+'</div>'
-      +'<div class="stat-sub">Sum of Marked paid PRFs</div></div>'
     +'<div class="stat-card" data-kpi="actuals"><div class="stat-label">Actuals</div>'
       +'<div class="stat-value purple">'+fmtK(utilised, cur0)+'</div>'
-      +'<div class="stat-sub">Expenditure recorded</div></div>'
-    +'<div class="stat-card" data-kpi="cash"><div class="stat-label">Available cash</div>'
-      +'<div class="stat-value gold">'+fmtK(availableCash, cur0)+'</div>'
-      +'<div class="stat-sub">Paid in − actuals</div></div>';
+      +'<div class="stat-sub">'+C.requests.filter(function(r){ return r.status === 'Paid'; }).length+' paid request(s)</div></div>';
   try { renderDashCharts_(C); } catch (eC) { console.warn('dash charts', eC); }
 }
 
@@ -7103,7 +7126,7 @@ function renderDashCostSummary_(C, cur, money, short) {
       onClick: function(evt, els) {
         if (!els || !els.length) return;
         var it = list[els[0].index]; if (!it || it.other) return;
-        window._kpiFromDash = true; openKpiDrill_('cs:' + it.name);
+        window._kpiFromDash = true; kpiGoTable_('cs:' + it.name, it.name);
       },
       plugins: { legend: { display: false },
         tooltip: {
@@ -7811,7 +7834,20 @@ function enableBudgetSmartTable(types, countries) {
   applyBudgetPageFilter();
 }
 
+function budgetProjChip_() {
+  var bar = document.getElementById('budgetSearchInput'); bar = bar && bar.closest('.table-filter-bar, .tbl-filter-bar, div');
+  bar = document.getElementById('budgetSearchInput') ? document.getElementById('budgetSearchInput').closest('.table-filter-wrap').parentElement : null;
+  if (!bar) return;
+  var chip = document.getElementById('refchip-budget');
+  if (!window._budgetProjSet) { if (chip) chip.remove(); return; }
+  var n = Object.keys(window._budgetProjSet).length;
+  if (!chip) { chip = document.createElement('span'); chip.id = 'refchip-budget'; chip.className = 'tbl-refchip'; bar.insertBefore(chip, bar.firstChild); }
+  chip.innerHTML = '<span>' + kpiEsc_(window._budgetProjTag || 'Selected projects') + ' · ' + n + ' project' + (n === 1 ? '' : 's') + '</span><button type="button" aria-label="Remove this filter">×</button>';
+  chip.querySelector('button').onclick = function() { window._budgetProjSet = null; window._budgetProjTag = ''; budgetProjChip_(); applyBudgetPageFilter(); };
+}
 function clearBudgetTableFilters() {
+  window._budgetProjSet = null; window._budgetProjTag = '';
+  try { budgetProjChip_(); } catch (e) {}
   var s = document.getElementById('budgetSearchInput'); if (s) s.value = '';
   var t = document.getElementById('budgetTypeFilter'); if (t) t.value = '';
   var c = document.getElementById('budgetCountryFilter'); if (c) c.value = '';
@@ -7826,6 +7862,7 @@ function applyBudgetPageFilter() {
   var typeF = ((document.getElementById('budgetTypeFilter') || {}).value || '').toLowerCase();
   var ctryF = ((document.getElementById('budgetCountryFilter') || {}).value || '').toLowerCase();
 
+  try { budgetProjChip_(); } catch (e) {}
   var masters = Array.from(tbody.querySelectorAll('tr.bgt-master'));
   var matched = [];
   masters.forEach(function(m) {
@@ -7836,6 +7873,7 @@ function applyBudgetPageFilter() {
     if (term && text.indexOf(term) === -1) ok = false;
     if (typeF && (m.dataset.type || '').toLowerCase() !== typeF) ok = false;
     if (ctryF && (m.dataset.country || '').toLowerCase() !== ctryF) ok = false;
+    if (window._budgetProjSet && !window._budgetProjSet[m.dataset.project || '']) ok = false;
     if (ok) matched.push({ m: m, d: d });
     else {
       m.style.display = 'none';
@@ -10995,6 +11033,94 @@ function kpiDataset_(key) {
   }
   return null;
 }
+/** Which request refs make up a KPI (dashboard filters respected when it came from the dashboard). */
+function kpiRefs_(key) {
+  var DC = window._kpiFromDash ? dashCtx_() : null;
+  var RS = DC ? DC.requests : (requestsStore || []);
+  var RJ = DC ? DC.rejects : ((typeof govStore !== 'undefined' && govStore.rejects) || []);
+  var paid = RS.filter(function(r) { return r.status === 'Paid'; });
+  var refsOf = function(list) { var o = []; list.forEach(function(r) { if (r && r.ref) o.push(String(r.ref)); }); return o; };
+  var unitRefs = function(states) {
+    var roi = DC ? DC.roi() : govRoi_(), o = [];
+    (roi.units || []).forEach(function(u) { if (states.indexOf(u.state) !== -1) o = o.concat(u.refs.map(String)); });
+    return o;
+  };
+  var excess = function(dec) {
+    return paid.filter(function(r) { var t = String(r.isExcess).toLowerCase(); return (r.isExcess === true || t === 'true' || t === 'yes' || t === '1') && String(r.excessDecision || '').toLowerCase() === dec; });
+  };
+  if (key.indexOf('cs:') === 0) {
+    var nm = key.slice(3);
+    return { tab: 'paid', refs: refsOf(paid.filter(function(r) { return (String(r.costSummary || '').trim() || '(No cost summary)') === nm; })) };
+  }
+  switch (key) {
+    case 'actuals':    return { tab: 'paid', refs: refsOf(paid) };
+    case 'govValue':   return { tab: 'paid', refs: unitRefs(['value', 'late']) };
+    case 'govPending': return { tab: 'paid', refs: unitRefs(['pending']) };
+    case 'govSavings': return { tab: 'paid', refs: refsOf(excess('recover')).concat(unitRefs(['recovered'])) };
+    case 'govExtra':   return { tab: 'paid', refs: refsOf(excess('norecover')) };
+    case 'govNet':     return { tab: 'paid', refs: refsOf(excess('recover')).concat(unitRefs(['recovered'])).concat(refsOf(excess('norecover'))) };
+    case 'govAvoided': return { tab: 'rejects', refs: refsOf(RJ) };
+  }
+  return null;
+}
+/** Open the table behind a KPI, showing exactly the records it counts. */
+function kpiGoTable_(key, label) {
+  var fromDash = !!window._kpiFromDash;
+  var fl = fromDash && typeof dashFilterActive_ === 'function' && dashFilterActive_()
+    ? ' (' + ['project', 'country', 'month'].filter(function(k) { return _dashF[k]; }).map(function(k) { return _dashF[k]; }).join(' · ') + ')' : '';
+  var tag = (fromDash ? 'Dashboard: ' : '') + (label || key) + fl;
+  if (key === 'budget' || key === 'projSpent' || key === 'projRemain' || key === 'projUsage') {
+    var projs = null;
+    if (fromDash && dashFilterActive_()) { projs = {}; dashCtx_().budgetLines.forEach(function(l) { projs[l.project] = 1; }); }
+    showView('budgets');
+    setTimeout(function() {
+      try { clearBudgetTableFilters(); } catch (e) {}
+      window._budgetProjSet = projs; window._budgetProjTag = projs ? tag : '';
+      try { applyBudgetPageFilter(); } catch (e) {}
+      var t = document.getElementById('budgetProjectCards'); if (t && t.scrollIntoView) t.closest('.card').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }, 80);
+    return;
+  }
+  if (key === 'loaded' || key === 'advance' || key === 'prfPaid' || key === 'cash') {
+    showView(key === 'prfPaid' ? 'prf' : 'funds');
+    return;
+  }
+  var spec = kpiRefs_(key);
+  if (!spec) { openKpiDrill_(key); return; }
+  var tid = spec.tab === 'rejects' ? 'bodyRejects' : 'bodyPaid';
+  showView('requests');
+  try { switchReqTab(spec.tab); } catch (e) {}
+  setTimeout(function() {
+    try { if (spec.tab === 'rejects') renderGovTabs_(); else rebuildRequestsTable(); } catch (e) {}
+    tableRefFilter_(tid, spec.refs, tag);
+  }, 60);
+}
+/** Limit a table to an exact list of request refs, with a removable chip in its filter bar. */
+function tableRefFilter_(tid, refs, tag) {
+  try { clearFilter(tid); } catch (e) {}
+  var set = {}; (refs || []).forEach(function(r) { set[String(r)] = 1; });
+  // The table may not be drawn yet: remember the filter so it applies as soon as it is
+  window._pendingRefFilter = window._pendingRefFilter || {};
+  window._pendingRefFilter[tid] = { set: set, tag: tag };
+  if (!_pageState[tid]) { try { paginateTable(tid, 20); } catch (e) {} }
+  var st = _pageState[tid]; if (!st) return;
+  delete window._pendingRefFilter[tid];
+  st.refSet = set; st.refTag = tag; st.page = 1;
+  tblRefChip_(tid);
+  applyPageFilter(tid);
+  setTimeout(function() { tblRefChip_(tid); }, 200);   // filter bar may be created a moment later
+}
+function tblRefChip_(tid) {
+  var st = _pageState[tid] || {};
+  var bar = document.getElementById('filterbar-' + tid); if (!bar) return;
+  var chip = document.getElementById('refchip-' + tid);
+  if (!st.refSet) { if (chip) chip.remove(); return; }
+  var n = Object.keys(st.refSet).length;
+  if (!chip) { chip = document.createElement('span'); chip.id = 'refchip-' + tid; chip.className = 'tbl-refchip'; bar.insertBefore(chip, bar.firstChild); }
+  chip.innerHTML = '<span>' + kpiEsc_(st.refTag || 'Selected records') + ' · ' + n + ' request' + (n === 1 ? '' : 's') + '</span>'
+    + '<button type="button" title="Show all rows" aria-label="Remove this filter">×</button>';
+  chip.querySelector('button').onclick = function() { var s2 = _pageState[tid]; if (s2) { delete s2.refSet; delete s2.refTag; s2.page = 1; } tblRefChip_(tid); applyPageFilter(tid); };
+}
 var _kpiCur = null;
 function openKpiDrill_(key) {
   var d = kpiDataset_(key);
@@ -11079,7 +11205,7 @@ document.addEventListener('click', function(e) {
   e.preventDefault();
   if (card.hasAttribute('data-kpi-go')) { try { filterHistory(card.getAttribute('data-kpi-go')); } catch (er) {} return; }
   window._kpiFromDash = !!card.closest('#view-dashboard');
-  openKpiDrill_(card.getAttribute('data-kpi'));
+  kpiGoTable_(card.getAttribute('data-kpi'), card.querySelector('.stat-label') ? card.querySelector('.stat-label').textContent.trim() : '');
 });
 document.addEventListener('keydown', function(e) {
   if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -14709,7 +14835,7 @@ function renderGovTabs_() {
   var body = document.getElementById('bodyRejects');
   if (body) {
     body.innerHTML = rj.length ? rj.map(function(r) {
-      return '<tr data-project="' + govEsc_(r.project) + '" data-status="Rejected" data-ref="' + govEsc_(r.ref) + '">'
+      return '<tr data-project="' + govEsc_(r.project) + '" data-status="Rejected" data-ref="' + govEsc_(r.ref) + '" data-sn="' + govEsc_(r.clientSN || '') + '" data-date-submitted="' + govEsc_(r.date || '') + '" data-date-rejected="' + govEsc_(r.rejectedAt || '') + '">'
         + '<td style="font-family:ui-monospace,monospace;font-size:11.5px;font-weight:600;color:#1E4DB7">' + govEsc_(r.ref) + '</td>'
         + '<td style="font-weight:500">' + govEsc_(r.project) + '</td>'
         + '<td>' + govEsc_(r.clientSN || '—') + '</td>'
@@ -14721,6 +14847,13 @@ function renderGovTabs_() {
         + '<td>' + (canAct ? '<button class="btn btn-ghost btn-sm" data-ref="' + govEsc_(r.ref) + '" onclick="restoreReject(this.dataset.ref)">Restore</button>' : '') + '</td>'
         + '</tr>';
     }).join('') : '<tr><td colspan="9" style="padding:24px;text-align:center;color:var(--muted)">No rejected requests</td></tr>';
+    try {
+      enableSmartTable('bodyRejects', { placeholder: 'Search rejected requests...', pageSize: 20, projectFilter: true, snDate: true,
+        statusOptions: ['Rejected'], dateBases: [['rejected', 'Rejected'], ['submitted', 'Submitted']] });
+      paginateTable('bodyRejects', 20);
+      if (typeof refreshProjectFilterOptions === 'function') refreshProjectFilterOptions('bodyRejects');
+      tblRefChip_('bodyRejects');
+    } catch (eR) {}
     var tot = rj.reduce(function(s, r) { return s + (parseFloat(r.amount) || 0); }, 0);
     var t = document.getElementById('rejectsTotal'); if (t) t.textContent = 'Costs avoided: ' + cur + ' ' + fmt(tot);
   }
@@ -14811,6 +14944,48 @@ function renderGovBanner_() {
 }
 
 // ---------- Dashboard KPIs ----------
+/** Exact numbers behind ROI rate and Paid Not Submitted, for the hover panels. */
+function govCalc_(roi, cur) {
+  var S = {};
+  (roi.units || []).forEach(function(u) { var x = S[u.state] = S[u.state] || { n: 0, a: 0 }; x.n++; x.a += u.amount || 0; });
+  var g = function(st) { return S[st] || { n: 0, a: 0 }; };
+  var m = function(a) { return cur + ' ' + fmt(a); };
+  var line = function(lbl, x, cls) { return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + lbl + '</td><td class="n">' + x.n + '</td><td class="a">' + m(x.a) + '</td></tr>'; };
+  var add = function() { var o = { n: 0, a: 0 }; for (var i = 0; i < arguments.length; i++) { o.n += arguments[i].n; o.a += arguments[i].a; } return o; };
+  var onTime = g('value'), late = g('late'), loss = g('loss'), rev = g('review'), jus = g('justified'), rec = g('recovered'), pend = g('pending');
+  var value = add(onTime, late), resolved = add(value, loss, rev, jus, rec);
+  var rate = resolved.a > 0 ? value.a / resolved.a * 100 : null;
+  var rateTxt = rate == null ? '—' : (Math.round(rate * 100) / 100).toFixed(2) + '%';
+  var win = roi.windowHours || 24;
+  var roiPop = '<div class="kpi-pop-h">How ROI rate is calculated</div>'
+    + '<table class="kpi-pop-t"><thead><tr><th></th><th class="n">#</th><th class="a">Amount</th></tr></thead><tbody>'
+    + line('Submitted on KOBO in time', onTime)
+    + line('Submitted on KOBO late', late)
+    + line('<strong>Value delivered</strong>', value, 'sum')
+    + line('Paid not submitted (overdue)', loss)
+    + line('Justification in review', rev)
+    + line('Justified (approved)', jus)
+    + line('Recovered (justification rejected)', rec)
+    + line('<strong>Resolved paid</strong>', resolved, 'sum')
+    + '</tbody></table>'
+    + '<div class="kpi-pop-f">ROI = ' + m(value.a) + ' ÷ ' + m(resolved.a) + ' = <strong>' + rateTxt + '</strong></div>'
+    + '<div class="kpi-pop-note">Not counted yet: ' + pend.n + ' awaiting KOBO (' + m(pend.a) + ') — still inside the ' + win + 'h window.</div>';
+  // Paid Not Submitted: by requester
+  var byReq = {};
+  (roi.units || []).filter(function(u) { return u.state === 'loss'; }).forEach(function(u) {
+    var r = byReq[u.requester || '—'] = byReq[u.requester || '—'] || { n: 0, a: 0 }; r.n++; r.a += u.amount || 0;
+  });
+  var reqs = Object.keys(byReq).map(function(k) { return { k: k, x: byReq[k] }; }).sort(function(a, b) { return b.x.a - a.x.a; });
+  var lossPop = '<div class="kpi-pop-h">How Paid Not Submitted is calculated</div>'
+    + '<div class="kpi-pop-note" style="margin:0 0 6px">Paid Enumerator Field Transport &amp; Airtime with no KOBO survey ' + win + 'h after payment, and no justification yet.</div>'
+    + '<table class="kpi-pop-t"><thead><tr><th>Requester</th><th class="n">#</th><th class="a">Amount</th></tr></thead><tbody>'
+    + (reqs.length ? reqs.slice(0, 8).map(function(r) { return line(govEsc_(r.k), r.x); }).join('') : '<tr><td colspan="3" style="color:#64748B">None</td></tr>')
+    + (reqs.length > 8 ? line('+' + (reqs.length - 8) + ' more requesters', reqs.slice(8).reduce(function(o, r) { return add(o, r.x); }, { n: 0, a: 0 })) : '')
+    + line('<strong>Paid Not Submitted</strong>', loss, 'sum')
+    + '</tbody></table>'
+    + '<div class="kpi-pop-note">Also waiting: ' + rev.n + ' with a justification in review (' + m(rev.a) + ') — counted once decided.</div>';
+  return { roiText: rateTxt, roiPop: roiPop, lossPop: lossPop };
+}
 function renderGovDashboard_() {
   var el = document.getElementById('dashGov');
   if (!el) return;
@@ -14823,11 +14998,16 @@ function renderGovDashboard_() {
       + '<div class="stat-value" style="color:' + color + '">' + val + '</div><div class="stat-sub">' + sub + '</div></div>';
   };
   var netSav = (k.costSavings.amount || 0) - (k.extraCost.amount || 0);
+  var calc = govCalc_(roi, cur);
+  var calcCard = function(label, val, sub, color, popHtml) {
+    return '<div class="stat-card kpi-calc" tabindex="0"><div class="stat-label">' + label + ' <span class="kpi-calc-i" aria-hidden="true">i</span></div>'
+      + '<div class="stat-value" style="color:' + color + '">' + val + '</div><div class="stat-sub">' + sub + '</div>'
+      + '<div class="kpi-pop" role="tooltip">' + popHtml + '</div></div>';
+  };
   var html = '<div class="stats gov-kpis">'
-    + card('ROI rate', pct(k.roiRate), 'Value ÷ resolved paid', 'var(--brand)', 'Share of paid facilitations (past the KOBO window) that produced a survey', 'govRoi')
-    + card('Value delivered', fmtK(k.value.amount, cur), k.value.count + ' paid with KOBO' + (k.late.count ? ' · ' + k.late.count + ' late' : ''), 'var(--success)', '', 'govValue')
-    + card('Loss — no KOBO', fmtK(k.loss.amount, cur), k.loss.count + ' overdue · ' + k.underReview.count + ' in review · ' + k.flaggedRequesters + ' flagged', 'var(--danger)',
-        k.flaggedRequesters + ' flagged requester(s) · ' + k.overLimit.count + ' over-limit facilitation(s)', 'govLoss')
+    + calcCard('ROI rate', calc.roiText, 'Value ÷ resolved paid', 'var(--brand)', calc.roiPop)
+    + card('Value delivered', fmtK(k.value.amount, cur), k.value.count + ' paid and submitted on KOBO' + (k.late.count ? ' · ' + k.late.count + ' late' : ''), 'var(--success)', '', 'govValue')
+    + calcCard('Paid Not Submitted', fmtK(k.loss.amount, cur), k.loss.count + ' overdue · ' + k.underReview.count + ' in review · ' + k.flaggedRequesters + ' flagged', 'var(--danger)', calc.lossPop)
     + card('Awaiting KOBO', fmtK(k.pending.amount, cur), k.pending.count + ' within ' + roi.windowHours + 'h window', 'var(--ink)', '', 'govPending')
     + card('Costs avoided', fmtK(k.costsAvoided.amount, cur), k.costsAvoided.count + ' rejected request(s)', 'var(--success)', '', 'govAvoided')
     + card('Cost savings', fmtK(k.costSavings.amount, cur), k.costSavings.excessRecover.count + ' excess + ' + k.costSavings.justificationRejected.count + ' rejected justif. to recover', 'var(--success)', '', 'govSavings')
@@ -16292,8 +16472,12 @@ function paginateTable(tbodyId, pageSize) {
     snFilter: _tblVal('snfilter-' + tbodyId, prev.snFilter),
     fromFilter: _tblVal('fromfilter-' + tbodyId, prev.fromFilter),
     toFilter: _tblVal('tofilter-' + tbodyId, prev.toFilter),
-    dateBasis: _tblVal('datebasis-' + tbodyId, prev.dateBasis)
+    dateBasis: _tblVal('datebasis-' + tbodyId, prev.dateBasis),
+    refSet: prev.refSet, refTag: prev.refTag
   };
+  var pend = window._pendingRefFilter && window._pendingRefFilter[tbodyId];
+  if (pend) { _pageState[tbodyId].refSet = pend.set; _pageState[tbodyId].refTag = pend.tag; _pageState[tbodyId].page = 1; delete window._pendingRefFilter[tbodyId]; prev.refSet = pend.set; }
+  if (prev.refSet) { try { setTimeout(function() { tblRefChip_(tbodyId); }, 0); } catch (e) {} }
   if (psz) psz.value = String(pageSize);
 
   applyPageFilter(tbodyId);
@@ -16578,6 +16762,12 @@ function _rowRecord(row) {
   return _rowRecIdx.map[String(ref).split(/[\/ +]/)[0]] || null;
 }
 function _rowSnDateOk(row, state) {
+  if (state.refSet) {
+    var rr = String(row.getAttribute('data-ref') || '');
+    if (!rr) return false;
+    var parts = rr.split(/[\/ +,]+/).filter(Boolean);
+    if (!parts.some(function(p) { return state.refSet[p]; })) return false;
+  }
   var sq = String(state.snFilter || '').trim(), fr = state.fromFilter, to = state.toFilter;
   if (!sq && !fr && !to) return true;
   var rec = _rowRecord(row);
@@ -16643,6 +16833,8 @@ function clearFilter(tbodyId) {
     state.statusFilter = '';
     state.projectFilter = '';
     state.snFilter = ''; state.fromFilter = ''; state.toFilter = ''; state.dateBasis = db ? db.value : '';
+    delete state.refSet; delete state.refTag;
+    try { tblRefChip_(tbodyId); } catch (e) {}
     state.page = 1;
   }
   filterTable(tbodyId, '');
