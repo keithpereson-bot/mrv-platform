@@ -4520,6 +4520,8 @@ html body .kpi-pop table.kpi-pop-t { border:none !important; background:none !im
 html body .kpi-pop table.kpi-pop-t th, html body .kpi-pop table.kpi-pop-t td { padding:3px 6px !important; border:none !important; border-bottom:1px solid #F1F5F9 !important; font-size:12px !important; height:auto !important; line-height:1.35 !important; background:none; }
 html body .kpi-pop table.kpi-pop-t th { border-bottom:1px solid #E2E8F0 !important; font-size:10.5px !important; }
 html body .kpi-pop table.kpi-pop-t tr.sum td { border-top:1.5px solid #CBD5E1 !important; background:#F8FAFC !important; }
+
+html body .kpi-pop-formula { font-size:12.5px; color:#334155; background:#F8FAFC; border:1px dashed #CBD5E1; border-radius:7px; padding:6px 9px; margin-bottom:6px; font-weight:600; }
 </style>
 </head>
 <body>
@@ -14957,19 +14959,14 @@ function govCalc_(roi, cur) {
   var rate = resolved.a > 0 ? value.a / resolved.a * 100 : null;
   var rateTxt = rate == null ? '—' : (Math.round(rate * 100) / 100).toFixed(2) + '%';
   var win = roi.windowHours || 24;
-  var roiPop = '<div class="kpi-pop-h">How ROI rate is calculated</div>'
+  var roiPop = '<div class="kpi-pop-h">ROI rate</div>'
+    + '<div class="kpi-pop-formula">Paid &amp; submitted ÷ Total paid × 100</div>'
     + '<table class="kpi-pop-t"><thead><tr><th></th><th class="n">#</th><th class="a">Amount</th></tr></thead><tbody>'
-    + line('Submitted on KOBO in time', onTime)
-    + line('Submitted on KOBO late', late)
-    + line('<strong>Value delivered</strong>', value, 'sum')
-    + line('Paid not submitted (overdue)', loss)
-    + line('Justification in review', rev)
-    + line('Justified (approved)', jus)
-    + line('Recovered (justification rejected)', rec)
-    + line('<strong>Resolved paid</strong>', resolved, 'sum')
+    + line('Paid &amp; submitted (value delivered)', value)
+    + line('Total paid', resolved)
     + '</tbody></table>'
-    + '<div class="kpi-pop-f">ROI = ' + m(value.a) + ' ÷ ' + m(resolved.a) + ' = <strong>' + rateTxt + '</strong></div>'
-    + '<div class="kpi-pop-note">Not counted yet: ' + pend.n + ' awaiting KOBO (' + m(pend.a) + ') — still inside the ' + win + 'h window.</div>';
+    + '<div class="kpi-pop-f">' + fmt(value.a) + ' ÷ ' + fmt(resolved.a) + ' × 100 = <strong>' + rateTxt + '</strong></div>'
+    + (pend.n ? '<div class="kpi-pop-note">' + pend.n + ' paid in the last ' + win + 'h (' + m(pend.a) + ') not counted yet — still waiting for KOBO.</div>' : '');
   // Paid Not Submitted: by requester
   var byReq = {};
   (roi.units || []).filter(function(u) { return u.state === 'loss'; }).forEach(function(u) {
