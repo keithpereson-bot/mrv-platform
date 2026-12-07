@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>
+window.FACILI_BUILD = '2026-12-07 22:50'; try { console.info('FACILI build ' + window.FACILI_BUILD); } catch (e) {}
+</script>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -4660,6 +4664,26 @@ html body #bodyMine tr.rq-excess-row[data-status="Pending"] > td:first-child, ht
   html body #bodyMine tr[data-status="Pending"] > td, html body #bodyMine tr[data-status="Draft"] > td { background:none !important; box-shadow:none !important; }
   html body #tblJustify td.jus-why, html body #tblJustify td.jus-dec { min-width:0; max-width:none; }
 }
+
+/* robust: colour by class as well as by status text */
+html body #bodyMine tr.is-awaiting > td { background:#FDE2E2 !important; border-color:#F5C2C2 !important; }
+html body #bodyMine tr.is-awaiting > td:first-child { box-shadow:inset 3px 0 0 #E05252 !important; }
+html body #bodyMine tr.is-awaiting.rq-excess-row > td { background:#DCEBFF !important; border-color:#B9D4F7 !important; }
+html body #bodyMine tr.is-awaiting.rq-excess-row > td:first-child { box-shadow:inset 3px 0 0 #2F6FDB !important; }
+@media (max-width: 768px) {
+  html body #bodyMine tr.is-awaiting { background:#FDE2E2 !important; border-left:4px solid #E05252 !important; }
+  html body #bodyMine tr.is-awaiting.rq-excess-row { background:#DCEBFF !important; border-left:4px solid #2F6FDB !important; }
+  html body #bodyMine tr.is-awaiting > td { background:none !important; box-shadow:none !important; }
+}
+.app-build { font-size:10px; color:#94A3B8; padding:0 14px 8px; }
+
+/* Restored-after-rejection notice */
+html body .rq-restored { background:#F5F0FF; border:1px solid #D9C9F7; border-left:3px solid #7A4FD1; border-radius:7px; padding:6px 9px; margin-bottom:6px; font-size:12px; color:#3B2470; white-space:normal; max-width:380px; text-align:left; }
+html body .rq-restored-h { display:flex; align-items:center; gap:6px; font-weight:800 !important; color:#5B2FB8; font-size:12px; text-transform:uppercase; letter-spacing:.03em; margin-bottom:2px; }
+html body .rq-restored-l { font-size:11.5px; color:#4C3A78; }
+html body .rq-restored-l strong { font-weight:700; }
+html body .rq-restored-r { font-size:12px; font-style:italic; color:#2E1A5C; margin:2px 0; }
+html body #bodyDrafts tr.is-restored > td:first-child { box-shadow:inset 3px 0 0 #7A4FD1 !important; }
 </style>
 </head>
 <body>
@@ -6721,6 +6745,7 @@ function mergeRequestsFromServer(serverRows) {
       excessDecidedAt:  r['Excess Decided At']    || r.excessDecidedAt  || (local && local.excessDecidedAt)  || '',
       paidAt:           r['Paid At']              || r.paidAt           || (local && local.paidAt)           || '',
       requesterEmail:   String(r['Requester Email'] || r.requesterEmail || (local && local.requesterEmail) || '').toLowerCase(),
+      restoreInfo:      parseRestoreInfo_(r['Restore Info'] || r.restoreInfo || (local && local.restoreInfo) || ''),
       transportBreakdown: (function(){
         var srvTb = r['Transport Breakdown'] || r.transportBreakdown;
         var locTb = local && local.transportBreakdown;
@@ -10102,7 +10127,7 @@ function reqDetailsOnlyHtml(r) {
     }
     try { out += transportRouteHtml_(r); } catch (e4) {}
     // The requester's own description (required for Miscellaneous) always shows; auto-filled text does not
-    out = reqDescHtml_(r) + out;
+    out = reqRestoredHtml_(r) + reqDescHtml_(r) + out;
     return out || '<span style="color:var(--muted)">—</span>';
   } catch (e) {
     return '<span style="color:var(--muted)">—</span>';
@@ -10121,6 +10146,24 @@ function reqUserDescription_(r) {
       || dk === k((r.category || '') + ' -- ' + (r.costSummary || '')) || dk === k((r.category || '') + ' ' + (r.costItem || ''))) return '';
   return d;
 }
+function parseRestoreInfo_(v) {
+  if (!v) return null;
+  if (typeof v === 'object') return v;
+  try { var o = JSON.parse(String(v)); return (o && typeof o === 'object') ? o : null; } catch (e) { return null; }
+}
+/** "Restored after rejection" notice: who rejected it, why, and who restored it. */
+function reqRestoredHtml_(r) {
+  var ri = r && parseRestoreInfo_(r.restoreInfo);
+  if (!ri) return '';
+  var when = function(v) { try { return v ? fmtDateTime_(v) : ''; } catch (e) { return String(v || ''); } };
+  return '<div class="rq-restored" title="This request was rejected, then restored">'
+    + '<div class="rq-restored-h"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>'
+    + 'Restored after rejection</div>'
+    + '<div class="rq-restored-l">Rejected' + (ri.rejectedBy ? ' by <strong>' + _rqEsc(ri.rejectedBy) + '</strong>' : '') + (ri.rejectedAt ? ' · ' + _rqEsc(when(ri.rejectedAt)) : '') + '</div>'
+    + (ri.reason ? '<div class="rq-restored-r">“' + _rqEsc(ri.reason) + '”</div>' : '')
+    + '<div class="rq-restored-l">Restored' + (ri.restoredBy ? ' by <strong>' + _rqEsc(ri.restoredBy) + '</strong>' : '') + (ri.restoredAt ? ' · ' + _rqEsc(when(ri.restoredAt)) : '') + '</div>'
+    + '</div>';
+}
 function reqDescHtml_(r) {
   var ud = reqUserDescription_(r);
   if (!ud) return '';
@@ -10130,7 +10173,7 @@ function reqDescHtml_(r) {
 }
 function reqClientHtml(r) {
   if (!r) return '';
-  var out = reqDescHtml_(r);
+  var out = reqRestoredHtml_(r) + reqDescHtml_(r);
   var ccy = '';
   try { ccy = getCurrency(r.project, r.type); } catch(e) {}
   if (r.clientSN) {
@@ -12532,6 +12575,7 @@ async function pushToSheets(opts) {
         excessDecidedAt:  r.excessDecidedAt || '',
         paidAt:           r.paidAt || '',
         requesterEmail:   r.requesterEmail || r.createdBy || '',
+        restoreInfo:      r.restoreInfo ? JSON.stringify(r.restoreInfo) : '',
         sigDataUrl:       (!opts.fast && r.sigDataUrl && r.sigDataUrl.length > 50) ? r.sigDataUrl : '',
         requesterSig:     (!opts.fast && r.requesterSig && r.requesterSig.length > 50) ? r.requesterSig : '',
       };
@@ -12831,7 +12875,7 @@ async function pullFromSheets(silent) {
           'Excess Reason': r['Excess Reason'], 'Bundle Ref': r['Bundle Ref'], 'Payee Number': r['Payee Number'],
           'Excess Decision': r['Excess Decision'], 'Excess Decided By': r['Excess Decided By'],
           'Excess Decided At': r['Excess Decided At'], 'Paid At': r['Paid At'], 'Requester Email': r['Requester Email'],
-          'Transport Breakdown': r['Transport Breakdown']
+          'Transport Breakdown': r['Transport Breakdown'], 'Restore Info': r['Restore Info']
         },
       })).filter(r => r.ref);
       if (imported.length > 0) {
@@ -12851,7 +12895,7 @@ async function pullFromSheets(silent) {
             'Excess Reason': r._gov['Excess Reason'], 'Bundle Ref': r._gov['Bundle Ref'], 'Payee Number': r._gov['Payee Number'],
             'Excess Decision': r._gov['Excess Decision'], 'Excess Decided By': r._gov['Excess Decided By'],
             'Excess Decided At': r._gov['Excess Decided At'], 'Paid At': r._gov['Paid At'], 'Requester Email': r._gov['Requester Email'],
-            'Transport Breakdown': r._gov['Transport Breakdown']
+            'Transport Breakdown': r._gov['Transport Breakdown'], 'Restore Info': r._gov['Restore Info']
           };
         }));
         reqCounter = calcReqCounter();
@@ -14966,6 +15010,9 @@ function restoreReject(ref) {
       excessReason: rec.excessReason, bundleRef: rec.bundleRef, date: rec.date
     };
     back.status = rec.prevStatus || 'Pending';
+    var xr = (govStore.rejects || []).concat([rec]).find(function(z) { return z.ref === x; }) || rec;
+    back.restoreInfo = { restoredBy: currentUser ? currentUser.name : '', restoredAt: new Date().toISOString(),
+      rejectedBy: xr.rejectedBy || rec.rejectedBy || '', rejectedAt: xr.rejectedAt || rec.rejectedAt || '', reason: xr.rejectReason || rec.rejectReason || '' };
     if (!requestsStore.some(function(r) { return r.ref === x; })) requestsStore.push(back);
   });
   persistGovStore_();
@@ -16295,7 +16342,8 @@ function filterHistory(filter) {
     var amt = '0';
     try { amt = fmt(r.amount || 0); } catch (e) { amt = String(r.amount || 0); }
 
-    return '<tr'+(isExcessReq_(r)?' class="rq-excess-row"':'')
+    var awaiting = /^(draft|pending)/i.test(String(r.status || ''));
+    return '<tr class="'+(isExcessReq_(r)?'rq-excess-row ':'')+(awaiting?'is-awaiting':'')+'"'
       +' data-project="'+String(r.project||'').replace(/"/g,'&quot;')+'" data-status="'+String(r.status||'')+'" data-ref="'+String(r.ref||'')+'">'
       + '<td style="font-family:ui-monospace,IBM Plex Mono,monospace;font-size:11.5px;font-weight:600;letter-spacing:.03em;white-space:nowrap;color:#1E4DB7">'
         + _rqEsc(reqId) + '</td>'
@@ -17180,6 +17228,7 @@ function buildSidebar() {
 
   var uname = (currentUser && (currentUser.name || currentUser.email)) || '';
   var uemail = (currentUser && currentUser.email) || '';
+  var buildHtml = '<div class="app-build" title="Version of this page">Build ' + (window.FACILI_BUILD || '') + '</div>';
   var initials = String(uname || '?').trim().split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map(function(w) { return w.charAt(0).toUpperCase(); }).join('') || '?';
   var userHtml =
     '<div class="aside-user-block aside-user-compact">'
@@ -17197,7 +17246,7 @@ function buildSidebar() {
   aside.innerHTML =
     brandHtml
     + '<div class="aside-nav-scroll" style="flex:1;overflow-y:auto;min-height:0">' + itemsHtml + '</div>'
-    + userHtml;
+    + userHtml + buildHtml;
   try { updateReqFab(); } catch(e) {}
 }
 
