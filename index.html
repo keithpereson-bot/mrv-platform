@@ -4608,6 +4608,41 @@ html body .kpi-pop-formula { font-size:12.5px; color:#334155; background:#F8FAFC
 @media (max-width: 768px) {
   html body table tbody tr > td .btn.is-icon-only, html body table tbody tr > td button.is-icon-only { flex:0 0 46px !important; min-width:46px; padding:0 !important; justify-content:center; }
 }
+
+/* Reject-justification dialog */
+.jusrej-ov { position:fixed; inset:0; z-index:10060; background:rgba(15,23,42,.5); display:none; align-items:center; justify-content:center; padding:16px; }
+.jusrej { background:#fff; border-radius:14px; width:min(500px,100%); max-height:90vh; overflow:auto; box-shadow:0 24px 60px rgba(0,0,0,.3); color:#0F172A; }
+.jusrej-h { display:flex; justify-content:space-between; align-items:center; padding:14px 18px; border-bottom:1px solid #E2E8F0; font-weight:700; font-size:16px; }
+.jusrej-x { border:none; background:#F1F5F9; width:32px; height:32px; border-radius:8px; font-size:20px; cursor:pointer; color:#334155; }
+.jusrej-b { padding:14px 18px; }
+.jusrej-meta { font-size:12.5px; color:#475569; margin-top:2px; }
+.jusrej-reason { margin-top:10px; padding:8px 10px; background:#F8FAFC; border-left:3px solid #94A3B8; border-radius:4px; font-size:13px; }
+.jusrej-reason span { display:block; font-size:10.5px; text-transform:uppercase; letter-spacing:.04em; color:#64748B; font-weight:700; margin-bottom:2px; }
+.jusrej-warn { margin:12px 0 10px; padding:8px 10px; background:#FEF3F2; border:1px solid #FECDCA; border-radius:8px; color:#912018; font-size:12.5px; }
+.jusrej-b label { display:block; font-weight:600; font-size:13px; margin-bottom:5px; }
+.jusrej-b textarea { width:100%; box-sizing:border-box; border:1px solid #CBD5E1; border-radius:9px; padding:9px 11px; font-size:14px; font-family:inherit; resize:vertical; }
+.jusrej-b textarea:focus { outline:none; border-color:#D13438; box-shadow:0 0 0 3px rgba(209,52,56,.15); }
+.jusrej-err { color:#B42318; font-size:12.5px; margin-top:5px; min-height:16px; }
+.jusrej-f { display:flex; justify-content:flex-end; gap:8px; padding:12px 18px; border-top:1px solid #E2E8F0; }
+.jusrej-ok { background:#D13438 !important; color:#fff !important; border:1px solid #D13438 !important; font-weight:700; }
+@media (max-width:768px) { .jusrej-ov { padding:0; align-items:flex-end; } .jusrej { width:100%; border-radius:16px 16px 0 0; } .jusrej-b textarea { font-size:16px; } .jusrej-f .btn { flex:1; min-height:44px; justify-content:center; text-align:center; } }
+
+/* Phone cards: each field on its own ruled line */
+@media (max-width: 768px) {
+  html body #tblDrafts tbody tr > td, html body #tblQueue tbody tr > td, html body #tblPaid tbody tr > td, html body #tblRejects tbody tr > td,
+  html body #tblJustify tbody tr > td, html body #tblMine tbody tr > td, html body #tblMineJus tbody tr > td {
+    border-bottom:1px solid #E9EEF5 !important; padding:7px 0 !important; line-height:1.4 !important; }
+  html body #tblDrafts tbody tr > td[data-col="cost-summary"], html body #tblQueue tbody tr > td[data-col="cost-summary"], html body #tblPaid tbody tr > td[data-col="cost-summary"],
+  html body #tblRejects tbody tr > td[data-col="cost-summary"], html body #tblJustify tbody tr > td[data-col="cost-summary"], html body #tblMine tbody tr > td[data-col="cost-summary"], html body #tblMineJus tbody tr > td[data-col="cost-summary"],
+  html body table tbody tr > td[data-col="amount"] { border-bottom:2px solid #E2E8F0 !important; padding-bottom:9px !important; }
+  html body table tbody tr > td[data-col="request-id"], html body table tbody tr > td[data-col="select"],
+  html body table tbody tr > td[data-col="action"], html body table tbody tr > td[data-col="decision"], html body table tbody tr > td.is-actions { border-bottom:none !important; }
+  html body #tblDrafts tbody tr > td::before, html body #tblQueue tbody tr > td::before, html body #tblPaid tbody tr > td::before, html body #tblRejects tbody tr > td::before,
+  html body #tblJustify tbody tr > td::before, html body #tblMine tbody tr > td::before, html body #tblMineJus tbody tr > td::before { line-height:1.4 !important; }
+  /* the field rows read as a list: alternate a faint band */
+  html body #view-requests tbody tr > td:not([data-col="cost-summary"]):not([data-col="amount"]):not([data-col="action"]):not([data-col="decision"]):not([data-col="select"]):not([data-col="request-id"]):not([data-col="details"]),
+  html body #view-history tbody tr > td:not([data-col="cost-summary"]):not([data-col="amount"]):not([data-col="action"]):not([data-col="select"]):not([data-col="request-id"]):not([data-col="details"]) { padding-left:2px !important; padding-right:2px !important; }
+}
 </style>
 </head>
 <body>
@@ -12952,6 +12987,14 @@ function openMySubmissions() {
   showView('history', document.getElementById('navMySubmissions'));
 }
 
+/** Newest first by the first time field that is set; ties broken by ref so the order never jumps between refreshes. */
+function newestFirst_(fields) {
+  var t = function(r) {
+    for (var i = 0; i < fields.length; i++) { var v = r && r[fields[i]]; if (v) { var x = mrvTs_(v); if (x) return x; } }
+    return 0;
+  };
+  return function(a, b) { return (t(b) - t(a)) || String((b && (b.ref || b.id)) || '').localeCompare(String((a && (a.ref || a.id)) || '')); };
+}
 var _paidSort = 'date-desc';
 
 function sortAndRebuild() {
@@ -12963,13 +13006,13 @@ function sortAndRebuild() {
 function sortPaid(rows) {
   return rows.slice().sort(function(a, b) {
     switch (_paidSort) {
-      case 'date-asc':    return (mrvTs_(a.paidAt||a.sigTime||a.date)||0) - (mrvTs_(b.paidAt||b.sigTime||b.date)||0);
-      case 'date-desc':   return (mrvTs_(b.paidAt||b.sigTime||b.date)||0) - (mrvTs_(a.paidAt||a.sigTime||a.date)||0);
+      case 'date-asc':    return -newestFirst_(['paidAt', 'date'])(a, b);
+      case 'date-desc':   return newestFirst_(['paidAt', 'date'])(a, b);
       case 'amount-desc': return (parseFloat(b.amount)||0) - (parseFloat(a.amount)||0);
       case 'amount-asc':  return (parseFloat(a.amount)||0) - (parseFloat(b.amount)||0);
       case 'requester':   return (a.requester||'').localeCompare(b.requester||'');
       case 'project':     return (a.project||'').localeCompare(b.project||'');
-      default:            return new Date(b.sigTime||b.date||0) - new Date(a.sigTime||a.date||0);
+      default:            return newestFirst_(['paidAt', 'date'])(a, b);
     }
   });
 }
@@ -13017,8 +13060,8 @@ function _rebuildRequestsTableNow() {
     return projLines.some(function(l){ return l.country === userCtry; });
   };
   var allFiltered = requestsStore.filter(ctryFilter);
-  var drafts   = groupBundleRows(allFiltered.filter(function(r){ return r.status==='Draft'||r.status==='Pending'; }));
-  var queue    = groupBundleRows(allFiltered.filter(function(r){ return r.status==='Approved'; }));
+  var drafts   = groupBundleRows(allFiltered.filter(function(r){ return r.status==='Draft'||r.status==='Pending'; }).sort(newestFirst_(['date'])));
+  var queue    = groupBundleRows(allFiltered.filter(function(r){ return r.status==='Approved'; }).sort(newestFirst_(['approvedAt', 'date'])));
   var paid     = groupBundleRows(sortPaid(allFiltered.filter(function(r){ return r.status==='Paid'; })));
   var _roi = null; try { _roi = govRoi_(); } catch (eRoi) {}
 
@@ -14748,7 +14791,7 @@ function myJustifications_() {
     return { id: j.id, refs: refs, project: j.project || r0.project || '', clientSN: j.clientSNs || r0.clientSN || '', amount: amt,
       clientName: info.clientName, costSummary: info.costSummary, requestedAt: info.requestedAt, paidAt: info.paidAt,
       reason: j.reason || '', submittedAt: j.submittedAt, status: String(j.status || 'Pending'), reviewedBy: j.reviewedBy || '', reviewedAt: j.reviewedAt || '', reviewNote: j.reviewNote || '' };
-  }).sort(function(a, b) { return String(b.submittedAt || '').localeCompare(String(a.submittedAt || '')); });
+  }).sort(newestFirst_(['submittedAt']));
 }
 function jusStatusBadge_(st) {
   st = String(st || '').toLowerCase();
@@ -14793,10 +14836,11 @@ function reviewJustification(id, decision) {
   var j = (govStore.justifications || []).find(function(x) { return x.id === id; });
   if (!j) return;
   var note = '';
-  if (decision === 'reject') {
-    note = window.prompt('Reason for rejecting? The amount will be recovered from the requester\'s final stipend.', '') ;
-    if (note === null) return;
-  }
+  if (decision === 'reject') { openJusRejectDialog_(j); return; }
+  applyJustificationDecision_(j, decision, note);
+}
+function applyJustificationDecision_(j, decision, note) {
+  var id = j.id;
   j.status = decision === 'approve' ? 'Approved' : 'Rejected';
   j.reviewedBy = currentUser ? currentUser.name : '';
   j.reviewedAt = new Date().toISOString();
@@ -14805,6 +14849,47 @@ function reviewJustification(id, decision) {
   govQueue_({ action: 'reviewJustification', id: id, decision: decision, by: j.reviewedBy, note: note || '' });
   toast(decision === 'approve' ? 'Justification approved' : 'Justification rejected — recovery from stipend recorded');
   govRefreshUi_();
+}
+
+/** In-app dialog to reject a justification with a written reason (no browser pop-up). */
+function openJusRejectDialog_(j) {
+  var refs = j.refs; if (typeof refs === 'string') { try { refs = JSON.parse(refs); } catch (e) { refs = String(refs).split(/[\s,]+/); } }
+  var x = jusUnitInfo_({ refs: (refs || []).map(String) });
+  var cur = getDefaultCurrency();
+  var ov = document.getElementById('jusRejOv');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'jusRejOv'; ov.className = 'jusrej-ov';
+    ov.innerHTML = '<div class="jusrej" role="dialog" aria-modal="true" aria-labelledby="jusRejT">'
+      + '<div class="jusrej-h"><div id="jusRejT">Reject justification</div><button type="button" class="jusrej-x" aria-label="Close">×</button></div>'
+      + '<div class="jusrej-b"><div class="jusrej-info"></div>'
+      + '<div class="jusrej-warn">Rejecting means this amount is recovered from the requester\'s final stipend.</div>'
+      + '<label for="jusRejNote">Reason for rejecting <span class="rq-req">*</span></label>'
+      + '<textarea id="jusRejNote" rows="4" placeholder="e.g. No evidence the client relocated; survey could have been done the same day"></textarea>'
+      + '<div class="jusrej-err" id="jusRejErr"></div></div>'
+      + '<div class="jusrej-f"><button type="button" class="btn btn-ghost jusrej-cancel">Cancel</button><button type="button" class="btn jusrej-ok">Reject &amp; recover</button></div></div>';
+    document.body.appendChild(ov);
+    var close = function() { ov.style.display = 'none'; };
+    ov.querySelector('.jusrej-x').onclick = close;
+    ov.querySelector('.jusrej-cancel').onclick = close;
+    ov.addEventListener('click', function(e) { if (e.target === ov) close(); });
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && ov.style.display === 'flex') close(); });
+  }
+  ov.querySelector('.jusrej-info').innerHTML =
+      '<div class="jus-client">' + govEsc_(x.clientName || 'Client SN ' + (j.clientSNs || '')) + '</div>'
+    + '<div class="jusrej-meta">SN ' + govEsc_(j.clientSNs || '—') + ' · ' + govEsc_(x.costSummary || '') + ' · ' + cur + ' ' + fmt(j.amount || 0) + '</div>'
+    + '<div class="jusrej-meta">Requester: <strong>' + govEsc_(j.requester || '') + '</strong> · paid ' + govEsc_(x.paidAt ? fmtDateTime_(x.paidAt) : '—') + '</div>'
+    + (j.reason ? '<div class="jusrej-reason"><span>Their reason</span>' + govEsc_(j.reason) + '</div>' : '');
+  var ta = ov.querySelector('#jusRejNote'), err = ov.querySelector('#jusRejErr');
+  ta.value = ''; err.textContent = '';
+  ov.querySelector('.jusrej-ok').onclick = function() {
+    var note = ta.value.trim();
+    if (note.length < 5) { err.textContent = 'Please give a reason (at least 5 characters).'; ta.focus(); return; }
+    ov.style.display = 'none';
+    applyJustificationDecision_(j, 'reject', note);
+  };
+  ov.style.display = 'flex';
+  setTimeout(function() { ta.focus(); }, 50);
 }
 
 // ---------- Reject / restore ----------
@@ -14918,7 +15003,7 @@ function filterHistoryCountsOnly_() {
 function renderGovTabs_() {
   var canAct = govCanApprove_();
   var cur = getDefaultCurrency();
-  var rj = (govStore.rejects || []).slice().sort(function(a, b) { return String(b.rejectedAt).localeCompare(String(a.rejectedAt)); });
+  var rj = (govStore.rejects || []).slice().sort(newestFirst_(['rejectedAt', 'date']));
   var br = document.getElementById('badge-rejects'); if (br) br.textContent = rj.length;
   var body = document.getElementById('bodyRejects');
   if (body) {
@@ -14946,10 +15031,7 @@ function renderGovTabs_() {
     var t = document.getElementById('rejectsTotal'); if (t) t.textContent = 'Costs avoided: ' + cur + ' ' + fmt(tot);
   }
 
-  var js = (govStore.justifications || []).slice().sort(function(a, b) {
-    var pa = a.status === 'Pending' ? 0 : 1, pb = b.status === 'Pending' ? 0 : 1;
-    return pa - pb || String(b.submittedAt).localeCompare(String(a.submittedAt));
-  });
+  var js = (govStore.justifications || []).slice().sort(newestFirst_(['submittedAt']));
   var pending = js.filter(function(j) { return j.status === 'Pending'; }).length;
   var bj = document.getElementById('badge-justify'); if (bj) bj.textContent = pending;
   var jb = document.getElementById('bodyJustify');
@@ -16024,7 +16106,8 @@ function myRejectedRows_() {
     row.amount += parseFloat(r.amount) || 0;
     if (r.costSummary && row.costSummary && row.costSummary.indexOf(r.costSummary) === -1) row.costSummary += ' + ' + r.costSummary;
   });
-  return out.sort(function(a, b) { return String(b.rejectedAt || '').localeCompare(String(a.rejectedAt || '')); });
+  out.forEach(function(r) { r.ref = r.refs[0]; });
+  return out.sort(newestFirst_(['rejectedAt', 'date']));
 }
 
 function renderMyRejected_(rows) {
@@ -16090,11 +16173,7 @@ function filterHistory(filter) {
   });
 
   // Sort: newest first (by ref number)
-  filtered = filtered.slice().sort(function(a,b) {
-    var na = parseInt((a.ref||'').replace(/[^0-9]/g,'')) || 0;
-    var nb = parseInt((b.ref||'').replace(/[^0-9]/g,'')) || 0;
-    return nb - na;
-  });
+  filtered = filtered.slice().sort(newestFirst_(['date']));   // newest submission first, stable
 
   var countEl = document.getElementById('historyCount');
   if (countEl) countEl.textContent = filtered.length + ' request' + (filtered.length===1?'':'s');
