@@ -4643,6 +4643,23 @@ html body .kpi-pop-formula { font-size:12.5px; color:#334155; background:#F8FAFC
   html body #view-requests tbody tr > td:not([data-col="cost-summary"]):not([data-col="amount"]):not([data-col="action"]):not([data-col="decision"]):not([data-col="select"]):not([data-col="request-id"]):not([data-col="details"]),
   html body #view-history tbody tr > td:not([data-col="cost-summary"]):not([data-col="amount"]):not([data-col="action"]):not([data-col="select"]):not([data-col="request-id"]):not([data-col="details"]) { padding-left:2px !important; padding-right:2px !important; }
 }
+
+/* Justification + decision text wraps in readable columns */
+html body #tblJustify td.jus-why, html body #tblJustify td.jus-dec,
+html body #tblMineJus td:nth-child(8), html body #tblMineJus td:nth-child(11) { white-space:normal !important; word-break:normal; overflow-wrap:anywhere; min-width:220px; max-width:340px; font-size:12.5px; line-height:1.45; vertical-align:top; }
+html body #tblJustify td.jus-dec .btn { margin:0 4px 4px 0; }
+html body #tblJustify td.jus-dec .jus-note, html body #tblMineJus .jus-note { white-space:normal; }
+/* My Submissions (All / Drafts): awaiting approval = light red, excess = light blue */
+html body #bodyMine tr[data-status="Pending"] > td, html body #bodyMine tr[data-status="Draft"] > td { background:#FDE2E2 !important; border-color:#F5C2C2 !important; }
+html body #bodyMine tr[data-status="Pending"] > td:first-child, html body #bodyMine tr[data-status="Draft"] > td:first-child { box-shadow:inset 3px 0 0 #E05252 !important; }
+html body #bodyMine tr.rq-excess-row[data-status="Pending"] > td, html body #bodyMine tr.rq-excess-row[data-status="Draft"] > td { background:#DCEBFF !important; border-color:#B9D4F7 !important; }
+html body #bodyMine tr.rq-excess-row[data-status="Pending"] > td:first-child, html body #bodyMine tr.rq-excess-row[data-status="Draft"] > td:first-child { box-shadow:inset 3px 0 0 #2F6FDB !important; }
+@media (max-width: 768px) {
+  html body #bodyMine tr[data-status="Pending"], html body #bodyMine tr[data-status="Draft"] { background:#FDE2E2 !important; border-color:#F5C2C2 !important; border-left:4px solid #E05252 !important; }
+  html body #bodyMine tr.rq-excess-row[data-status="Pending"], html body #bodyMine tr.rq-excess-row[data-status="Draft"] { background:#DCEBFF !important; border-color:#B9D4F7 !important; border-left:4px solid #2F6FDB !important; }
+  html body #bodyMine tr[data-status="Pending"] > td, html body #bodyMine tr[data-status="Draft"] > td { background:none !important; box-shadow:none !important; }
+  html body #tblJustify td.jus-why, html body #tblJustify td.jus-dec { min-width:0; max-width:none; }
+}
 </style>
 </head>
 <body>
@@ -15041,7 +15058,8 @@ function renderGovTabs_() {
       var act = (canAct && j.status === 'Pending')
         ? '<button class="btn btn-approve btn-sm" data-id="' + govEsc_(j.id) + '" onclick="reviewJustification(this.dataset.id,\'approve\')">Approve</button> '
           + '<button class="btn btn-reject btn-sm" data-id="' + govEsc_(j.id) + '" onclick="reviewJustification(this.dataset.id,\'reject\')">Reject &amp; recover</button>'
-        : (j.reviewedBy ? '<div style="font-size:11.5px">' + govEsc_(j.reviewedBy) + '</div><div style="font-size:10.5px;color:var(--muted)">' + govEsc_(j.reviewNote || '') + '</div>' : '');
+        : (j.reviewedBy ? '<div style="font-size:11.5px">' + govEsc_(j.reviewedBy) + (j.reviewedAt ? ' <span style="font-size:10.5px;color:var(--muted)">· ' + govEsc_(fmtDateTime_(j.reviewedAt)) + '</span>' : '') + '</div>'
+            + (j.reviewNote ? '<div class="jus-note">' + govEsc_(j.reviewNote) + '</div>' : '') : '');
       var refsA = j.refs; if (typeof refsA === 'string') { try { refsA = JSON.parse(refsA); } catch (e) { refsA = String(refsA).split(/[\s,]+/); } }
       var xi = jusUnitInfo_({ refs: (refsA || []).map(String) });
       var r0 = (requestsStore || []).find(function(r) { return r && (refsA || []).map(String).indexOf(String(r.ref)) !== -1; }) || {};
@@ -15058,9 +15076,9 @@ function renderGovTabs_() {
               + '<td class="jus-dt">' + jusDtHtml_(x.paidAt) + '</td>';
           })()
         + '<td class="currency" style="white-space:nowrap">' + cur + ' ' + fmt(j.amount || 0) + '</td>'
-        + '<td style="font-size:12.5px;max-width:320px;white-space:normal">' + govEsc_(j.reason) + '</td>'
+        + '<td class="jus-why">' + govEsc_(j.reason) + '</td>'
         + '<td><span class="badge ' + st + '">' + govEsc_(j.status) + '</span></td>'
-        + '<td style="white-space:nowrap">' + act + '</td></tr>';
+        + '<td class="jus-dec">' + act + '</td></tr>';
     }).join('') : '<tr><td colspan="10" style="padding:24px;text-align:center;color:var(--muted)">No justifications submitted</td></tr>';
     try {
       enableSmartTable('bodyJustify', { placeholder: 'Search requester, client, reason...', pageSize: 20, projectFilter: true, snDate: true,
