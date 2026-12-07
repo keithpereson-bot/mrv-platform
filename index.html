@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <script>
-window.FACILI_BUILD = '2026-12-07 22:50'; try { console.info('FACILI build ' + window.FACILI_BUILD); } catch (e) {}
+window.FACILI_BUILD = '2026-12-07 23:15'; try { console.info('FACILI build ' + window.FACILI_BUILD); } catch (e) {}
 </script>
 
 <meta charset="UTF-8">
@@ -4684,6 +4684,8 @@ html body .rq-restored-l { font-size:11.5px; color:#4C3A78; }
 html body .rq-restored-l strong { font-weight:700; }
 html body .rq-restored-r { font-size:12px; font-style:italic; color:#2E1A5C; margin:2px 0; }
 html body #bodyDrafts tr.is-restored > td:first-child { box-shadow:inset 3px 0 0 #7A4FD1 !important; }
+
+html body .bgt-cat-empty { display:flex; align-items:center; justify-content:center; height:160px; color:#94A3B8; font-size:12.5px; text-align:center; }
 </style>
 </head>
 <body>
@@ -7838,7 +7840,7 @@ function renderBudgetView() {
           + '<div class="bgt-detail-grid">'
             + '<div class="bgt-row-charts">'
               + '<div class="bgt-row-chart-block">'
-                + '<div class="bgt-row-chart-title">By category</div>'
+                + '<div class="bgt-row-chart-title">Actual costs by category</div>'
                 + '<div class="bgt-row-chart-wrap">'
                   + '<canvas id="bgt-cat-chart-'+r.gid+'" width="160" height="160"></canvas>'
                 + '</div>'
@@ -8140,7 +8142,7 @@ function toggleBudgetCard(gid) {
   }
 }
 
-/** Doughnut: budget by category for one expanded project row */
+/** Doughnut: ACTUAL (paid) costs by category for one expanded project row */
 function renderProjectRowCharts(gid, master) {
   if (typeof Chart === 'undefined') return;
   window._rowBudgetCharts = window._rowBudgetCharts || {};
@@ -8154,19 +8156,25 @@ function renderProjectRowCharts(gid, master) {
 
   var project = master ? (master.dataset.project || '') : '';
   var type = master ? (master.dataset.type || '') : '';
-  var lines = (budgetLines || []).filter(function(l) {
-    return l.project === project && (!type || l.type === type);
+  // Paid requests for this project (and budget type, when the request records one)
+  var paid = (requestsStore || []).filter(function(r) {
+    return r && r.status === 'Paid' && r.project === project && (!type || !r.type || r.type === type);
   });
-  if (!lines.length) return;
-
   var byCat = {};
   var total = 0;
-  lines.forEach(function(l) {
-    var cat = l.category || 'Other';
-    var bud = parseFloat(l.budgetedAmount) || 0;
-    byCat[cat] = (byCat[cat] || 0) + bud;
-    total += bud;
+  paid.forEach(function(r) {
+    var cat = String(r.category || '').trim() || 'Other';
+    var amt = parseFloat(r.amount) || 0;
+    byCat[cat] = (byCat[cat] || 0) + amt;
+    total += amt;
   });
+  var legEl = document.getElementById('bgt-cat-legend-' + gid);
+  var wrapEl = document.getElementById('bgt-cat-chart-' + gid);
+  if (!total) {
+    if (wrapEl && wrapEl.parentElement) wrapEl.parentElement.innerHTML = '<div class="bgt-cat-empty">No paid costs yet</div><canvas id="bgt-cat-chart-' + gid + '" width="160" height="160" style="display:none"></canvas>';
+    if (legEl) legEl.innerHTML = '';
+    return;
+  }
   var labels = Object.keys(byCat).sort(function(a,b){ return byCat[b]-byCat[a]; });
   var data = labels.map(function(k){ return byCat[k]; });
   var colors = labels.map(function(_,i){ return BUDGET_CHART_COLORS[i % BUDGET_CHART_COLORS.length]; });
@@ -8198,8 +8206,8 @@ function renderProjectRowCharts(gid, master) {
             callbacks: {
               label: function(ctx) {
                 var v = ctx.raw || 0;
-                var pct = total ? Math.round(v/total*100) : 0;
-                return ' ' + (typeof fmt==='function'?fmt(v):v) + ' ('+pct+'%)';
+                var pct = total ? Math.round(v/total*1000)/10 : 0;
+                return ' Paid ' + (typeof fmt==='function'?fmt(v):v) + ' (' + pct + '% of actuals)';
               }
             }
           }
@@ -8212,7 +8220,7 @@ function renderProjectRowCharts(gid, master) {
   if (leg) {
     leg.innerHTML = labels.map(function(name, i) {
       var pct = total ? Math.round(byCat[name]/total*100) : 0;
-      return '<div class="budget-legend-item">'
+      return '<div class="budget-legend-item" title="Paid ' + (typeof fmt==='function'?fmt(byCat[name]):byCat[name]) + '">'
         + '<span class="budget-legend-swatch" style="background:'+colors[i]+'"></span>'
         + '<span class="budget-legend-name">'+String(name).replace(/</g,'&lt;')+'</span>'
         + '<span class="budget-legend-val">'+pct+'%</span>'
