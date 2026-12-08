@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <script>
-window.FACILI_BUILD = '2026-12-07 23:15'; try { console.info('FACILI build ' + window.FACILI_BUILD); } catch (e) {}
+window.FACILI_BUILD = '2026-12-08 10:30'; try { console.info('FACILI build ' + window.FACILI_BUILD); } catch (e) {}
 </script>
 
 <meta charset="UTF-8">
@@ -4686,6 +4686,52 @@ html body .rq-restored-r { font-size:12px; font-style:italic; color:#2E1A5C; mar
 html body #bodyDrafts tr.is-restored > td:first-child { box-shadow:inset 3px 0 0 #7A4FD1 !important; }
 
 html body .bgt-cat-empty { display:flex; align-items:center; justify-content:center; height:160px; color:#94A3B8; font-size:12.5px; text-align:center; }
+
+/* ===== Request form: decluttered layout ===== */
+html body .rq-modal .rq-step { padding:14px 16px !important; border-top:1px solid #EEF2F7; margin:0 !important; }
+html body .rq-modal .rq-step:first-child { border-top:none; }
+html body .rq-modal .rq-step-label { font-size:11.5px !important; font-weight:700 !important; letter-spacing:.06em !important; text-transform:uppercase; color:#64748B !important; margin:0 0 8px !important; display:block !important; }
+html body .rq-modal .rq-step-label > span { display:none !important; }
+html body .rq-modal .rq-card-body { padding:0 !important; }
+/* selected project = one tidy row */
+html body .rq-picked, html body .rq-modal .rq-selected-line { display:flex; align-items:center; gap:12px; padding:12px 14px; border:1.5px solid #1E4DB7; background:#F5F8FF; border-radius:12px; }
+html body .rq-picked-main { flex:1; min-width:0; }
+html body .rq-picked-name { font-weight:700; font-size:16px; color:#0F172A; }
+html body .rq-picked-sub { font-size:12.5px; color:#475569; margin-top:2px; }
+html body .rq-change { border:none; background:none; color:#1E4DB7; font-weight:700; font-size:14px; padding:6px 4px; cursor:pointer; flex-shrink:0; }
+html body .rq-modal .rq-selected-line > div:first-child { flex:1; min-width:0; }
+html body .rq-proj-list:not(:empty) { max-height:min(44vh,320px); }
+/* route rows: route + amount + remove on ONE line (phones too) */
+html body .rq-rt-head { display:grid; grid-template-columns:minmax(0,1fr) 128px 40px; gap:8px; font-size:11.5px; font-weight:600; color:#64748B; margin:6px 0 4px; padding:0 2px; }
+html body .rq-rt-row { display:grid; grid-template-columns:minmax(0,1fr) 128px 40px; gap:8px; align-items:center; }
+html body .rq-rt-row input { width:100%; min-width:0; box-sizing:border-box; }
+html body .rq-rt-row input[data-field="amt"] { text-align:right; font-weight:600; }
+html body .rq-rt-row .rq-rt-del { width:40px; height:40px; display:inline-flex; align-items:center; justify-content:center; font-size:20px; border-radius:9px; }
+html body .rq-modal .rq-tr-foot { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:10px; flex-wrap:wrap; }
+html body .rq-route-grid2 { grid-template-columns:minmax(0,1fr) auto !important; }
+@media (max-width: 768px) {
+  html body .rq-rt-head, html body .rq-rt-row { grid-template-columns:minmax(0,1fr) 96px 36px; gap:6px; }
+  html body .rq-rt-row input { height:48px !important; font-size:16px !important; }
+  html body .rq-rt-row .rq-rt-del { width:36px; height:48px; }
+  html body .rq-modal .rq-step { padding:14px 14px !important; }
+  html body .rq-picked-name { font-size:16.5px; }
+}
+
+/* ===== Dashboard KPI cards: all the same size ===== */
+html body #view-dashboard #dashStats.stats, html body #view-dashboard .gov-kpis.stats {
+  display:grid !important; grid-template-columns:repeat(4, minmax(0, 1fr)) !important; gap:12px !important; margin-bottom:12px !important; }
+html body #view-dashboard #dashStats .stat-card, html body #view-dashboard .gov-kpis .stat-card { min-height:86px; height:100%; box-sizing:border-box; margin:0 !important; }
+html body #view-dashboard #dashGov .gov-kpis { margin-top:0 !important; }
+@media (max-width: 900px) {
+  html body #view-dashboard #dashStats.stats, html body #view-dashboard .gov-kpis.stats { grid-template-columns:repeat(2, minmax(0, 1fr)) !important; gap:10px !important; }
+}
+
+html body #view-dashboard .dash-kpi-grid.stats { grid-template-columns:repeat(5, minmax(0, 1fr)) !important; }
+@media (max-width: 1200px) { html body #view-dashboard .dash-kpi-grid.stats { grid-template-columns:repeat(4, minmax(0, 1fr)) !important; } }
+@media (max-width: 900px)  { html body #view-dashboard .dash-kpi-grid.stats { grid-template-columns:repeat(2, minmax(0, 1fr)) !important; } }
+html body #view-dashboard .dash-kpi-grid .stat-card { min-height:92px; }
+html body #view-dashboard #dashStats.is-merged { display:none !important; }
+html body #view-dashboard .dash-kpi-grid.stats { grid-auto-rows:1fr !important; align-items:stretch; }
 </style>
 </head>
 <body>
@@ -10222,15 +10268,15 @@ function transportRouteHtml_(r) {
     var a = x.from || x.origin || '', b = x.to || x.dest || '';
     return (a + (b ? ' → ' + b : '')) || '—';
   };
-  var tot = tb.reduce(function(s, x){ return s + (parseFloat(x && x.total) || ((parseFloat(x && x.qty) || 0) * (parseFloat(x && x.unit) || 0))); }, 0);
+  var tot = tb.reduce(function(s, x){ return s + (parseFloat(x && x.total) || ((parseFloat(x && x.qty) || 1) * (parseFloat(x && x.unit) || 0))); }, 0);
   return '<details class="rq-route" onclick="event.stopPropagation()"><summary>Route · ' + tb.length + ' leg' + (tb.length === 1 ? '' : 's') + '</summary>'
-    + '<div class="rq-route-grid"><span class="h">Route / description</span><span class="h n">Qty</span><span class="h n">Unit</span><span class="h n">Total</span>'
+    + '<div class="rq-route-grid rq-route-grid2"><span class="h">Route</span><span class="h n">Amount</span>'
     + tb.map(function(x) {
         var q = parseFloat(x && x.qty) || 0, u = parseFloat(x && x.unit) || 0;
-        var t = parseFloat(x && x.total); if (isNaN(t)) t = q * u;
-        return '<span>' + _rqEsc(legDesc(x)) + '</span><span class="n">' + (q ? fmt(q) : '—') + '</span><span class="n">' + (u ? fmt(u) : '—') + '</span><span class="n">' + (t ? fmt(t) : '—') + '</span>';
+        var t = parseFloat(x && x.total); if (isNaN(t)) t = (q || 1) * u;
+        return '<span>' + _rqEsc(legDesc(x)) + '</span><span class="n">' + (t ? fmt(t) : '—') + '</span>';
       }).join('')
-    + '<span class="f">Total</span><span class="f"></span><span class="f"></span><span class="f n">' + (tot ? fmt(tot) : '—') + '</span></div></details>';
+    + '<span class="f">Total</span><span class="f n">' + (tot ? fmt(tot) : '—') + '</span></div></details>';
 }
 
 // ========================================================
@@ -10298,9 +10344,16 @@ function _projMark(name, q) {
   });
   return out;
 }
-function _projResultsHtml(f) {
+function _projResultsHtml(f, listAll) {
   var q = String(f.projQ || '').trim();
-  if (!q) return '';
+  if (!q && !listAll && !f.projPicking && f.project) return '';
+  if (!q) {
+    var all = _projAll(f);
+    return all.map(function(p) {
+      return '<button type="button" class="rq-proj-hit' + (p === f.project ? ' is-on' : '') + '" data-act="pickProject" data-f="' + f.id + '" data-v="' + _rqEsc(p) + '">'
+        + '<span>' + _rqEsc(p) + '</span>' + (p === f.project ? '<span class="rq-proj-tick">✓</span>' : '') + '</button>';
+    }).join('');
+  }
   var hits = _projMatches(f);
   if (!hits.length) return '<div class="rq-empty">No project matches “' + _rqEsc(q) + '”.</div>';
   var more = hits.length > 12 ? '<div class="rq-proj-more">' + (hits.length - 12) + ' more — keep typing to narrow down</div>' : '';
@@ -10322,7 +10375,13 @@ function _rqSetProject(f, v) {
   f.category = '';
   _rqResetLine(f);
   var cats = (f.project && f.type) ? getCategories(f.project, f.type).filter(isCategoryVisibleForUser) : [];
-  if (cats.length === 1) f.category = cats[0];
+  if (cats.length === 1) { f.category = cats[0]; _rqAutoLine(f); }
+}
+/** Only one budget line for this form? Select it — nothing to choose. */
+function _rqAutoLine(f) {
+  if (!f || !f.project || !f.type || !f.category || f.lineKey) return;
+  var opts = getReqLineOptions(f.project, f.type, f.category);
+  if (opts.length === 1) { f.lineKey = opts[0].key; try { _rqPrepareLine(f); } catch (e) {} }
 }
 
 /** Budget-line options for a form; Transport + Airtime pairs are merged into one option. */
@@ -10370,10 +10429,15 @@ function _formSpec(f) {
 function _partIncluded(f, p) {
   return true; // Transport & Airtime are always paired
 }
+/** A route's amount: its own total (older drafts stored qty × unit cost). */
+function _trRowAmt(r) {
+  if (!r) return 0;
+  if (r.amt != null && String(r.amt) !== '') return _rqNum(r.amt);
+  if (r.unit != null && String(r.unit) !== '') return (r.qty != null && String(r.qty) !== '' ? _rqNum(r.qty) : 1) * _rqNum(r.unit);
+  return 0;
+}
 function _trTotal(f) {
-  return (f.transportRows || []).reduce(function(s, r) {
-    return s + _rqNum(r.qty) * _rqNum(r.unit);
-  }, 0);
+  return (f.transportRows || []).reduce(function(s, r) { return s + _trRowAmt(r); }, 0);
 }
 function _partAmount(f, p) {
   if (p.std != null && p.std > 0) return p.std;
@@ -10487,7 +10551,7 @@ function saveRequestFormDraft() {
   try {
     var forms = _reqForms.filter(function(f){ return !_isBlankForm(f); }).map(function(f) {
       var c = {};
-      Object.keys(f).forEach(function(k){ if (k !== 'clientQ' && k !== 'projQ' && k !== 'collapsed') c[k] = f[k]; });
+      Object.keys(f).forEach(function(k){ if (k !== 'clientQ' && k !== 'projQ' && k !== 'projPicking' && k !== 'collapsed') c[k] = f[k]; });
       return c;
     });
     if (!forms.length) { localStorage.removeItem(reqDraftKey()); return; }
@@ -10655,27 +10719,34 @@ function _reqCardHtml(f, idx, v) {
   // Step 1 — Project
   var projects = getProjects();
   if (f.project && projects.indexOf(f.project) === -1) projects = [f.project].concat(projects);
-  h += '<div class="rq-step"><div class="rq-step-label"><span>1</span>Project</div>'
-    + (projects.length > 1 ? '<div class="rq-proj-search">'
+  h += '<div class="rq-step"><div class="rq-step-label">Project</div>';
+  if (f.project && !f.projPicking) {
+    h += '<div class="rq-picked">'
+      + '<div class="rq-picked-main"><div class="rq-picked-name">' + _rqEsc(f.project) + '</div>'
+      + (f.type ? '<div class="rq-picked-sub">' + _rqEsc(f.type) + (ccy ? ' · ' + _rqEsc(ccy) : '') + '</div>' : '') + '</div>'
+      + (projects.length > 1 ? '<button type="button" class="rq-change" data-act="projChange" data-f="' + f.id + '">Change</button>' : '')
+      + '</div>';
+  } else {
+    if (!f.projQ && !f.projQ_shownAll) f.projQ = '';
+    h += (projects.length > 6 ? '<div class="rq-proj-search">'
         + '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'
         + '<input type="search" data-f="' + f.id + '" data-k="projQ" value="' + _rqEsc(f.projQ || '') + '" placeholder="Search ' + projects.length + ' projects…" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search projects">'
-        + '</div><div class="rq-proj-results" id="rqpr-' + f.id + '">' + _projResultsHtml(f) + '</div>' : '')
-    + '<div class="rq-grid2"><select data-f="' + f.id + '" data-k="project" id="rqps-' + f.id + '">'
-    + _projOptionsHtml(f)
-    + '</select>'
-    + (f.project ? '<div class="rq-meta">Type: <strong>' + _rqEsc(f.type || '—') + '</strong> <span class="rq-muted">(auto)</span></div>' : '<div></div>')
-    + '</div></div>';
+        + '</div>' : '')
+      + '<div class="rq-proj-results rq-proj-list" id="rqpr-' + f.id + '">' + _projResultsHtml(f, true) + '</div>'
+      + '<select data-f="' + f.id + '" data-k="project" id="rqps-' + f.id + '" hidden>' + _projOptionsHtml(f) + '</select>';
+  }
+  h += '</div>';
 
   // Step 2 — Form (category)
   if (f.project && f.type) {
     var cats = getCategories(f.project, f.type).filter(isCategoryVisibleForUser);
-    h += '<div class="rq-step"><div class="rq-step-label"><span>2</span>Form</div><div class="rq-chips">'
+    h += '<div class="rq-step"><div class="rq-step-label">Form</div><div class="rq-chips">'
       + (cats.length ? cats.map(function(c) {
           var rl = _catRule(c);
           var restricted = rl && (rl.allowedRoles || []).length;
           return '<button type="button" class="rq-chip' + (c === f.category ? ' is-on' : '') + '" data-act="cat" data-f="' + f.id + '" data-v="' + _rqEsc(c) + '"'
             + (restricted ? ' title="Restricted in Form Settings — only admins and the ticked roles see this form"' : '') + '>'
-            + _rqEsc(c) + (restricted ? ' <span class="rq-lockchip">🔒</span>' : '') + '</button>';
+            + _rqEsc(c) + '</button>';
         }).join('') : '<span class="rq-muted">No forms available for your role on this project.</span>')
       + '</div>'
       + (v.formOff ? '<div class="rq-form-off" role="alert"><strong>"' + _rqEsc(f.category) + '" is no longer available.</strong> The admin has just turned this form off for your role, so this request cannot be submitted. Pick another form above, or remove this request.</div>' : '')
@@ -10685,12 +10756,12 @@ function _reqCardHtml(f, idx, v) {
   // Step 3 — Budget line
   if (f.project && f.type && f.category && !v.formOff) {
     var hideBudget = _rqIsRequesterOrViewer();
-    h += '<div class="rq-step"><div class="rq-step-label"><span>3</span>Budget line</div>';
+    h += '<div class="rq-step"><div class="rq-step-label">Budget line</div>';
     if (spec) {
       h += '<div class="rq-selected-line"><div><div class="rq-line-name">' + _rqEsc(spec.opt.label) + '</div>'
         + (!spec.opt.combo && spec.opt.sub ? '<div class="rq-muted rq-small">' + _rqEsc(spec.opt.sub) + '</div>' : '')
         + (spec.opt.combo ? '<div class="rq-muted rq-small">Transport + airtime · approved together</div>' : '')
-        + '</div><button type="button" class="btn btn-ghost btn-sm" data-act="changeLine" data-f="' + f.id + '">Change</button></div>';
+        + '</div>' + (getReqLineOptions(f.project, f.type, f.category).length > 1 ? '<button type="button" class="rq-change" data-act="changeLine" data-f="' + f.id + '">Change</button>' : '') + '</div>';
       if (!hideBudget) {
         h += '<div class="rq-budget">' + spec.parts.map(function(p) {
           var bud = parseFloat(p.line.budgetedAmount) || 0;
@@ -10723,7 +10794,7 @@ function _reqCardHtml(f, idx, v) {
 
   // Step 4 — Details
   if (spec) {
-    h += '<div class="rq-step"><div class="rq-step-label"><span>4</span>Details</div>';
+    h += '<div class="rq-step"><div class="rq-step-label">Details</div>';
 
     if (spec.needClient) {
       h += '<div class="rq-block"><div class="rq-block-title">Client attribution</div>'
@@ -10748,18 +10819,17 @@ function _reqCardHtml(f, idx, v) {
     if (breakdownPart) {
       var bp = breakdownPart;
       h += '<div class="rq-block"><div class="rq-block-title">' + (spec.opt.combo ? 'Transport — route breakdown' : 'Transport breakdown') + ' <span class="rq-req">*</span></div>'
-        + '<div class="rq-tr-head"><span>Route / description</span><span>Qty</span><span>Unit cost</span><span>Total</span><span></span></div>'
+        + '<div class="rq-rt-head"><span>Route</span><span>Amount (' + _rqEsc(ccy) + ')</span><span></span></div>'
         + '<div class="rq-tr-rows">' + (f.transportRows || []).map(function(r, i) {
-            var tot = _rqNum(r.qty) * _rqNum(r.unit);
-            return '<div class="rq-tr-row">'
-              + '<input type="text" data-f="' + f.id + '" data-k="tr" data-i="' + i + '" data-field="desc" value="' + _rqEsc(r.desc) + '" placeholder="e.g. Office to field site">'
-              + '<input type="number" inputmode="decimal" min="0" data-f="' + f.id + '" data-k="tr" data-i="' + i + '" data-field="qty" value="' + _rqEsc(r.qty) + '" placeholder="Qty">'
-              + '<input type="number" inputmode="decimal" min="0" data-f="' + f.id + '" data-k="tr" data-i="' + i + '" data-field="unit" value="' + _rqEsc(r.unit) + '" placeholder="Unit cost">'
-              + '<span class="rq-tr-tot" id="rqtt-' + f.id + '-' + i + '">' + fmt(tot) + '</span>'
-              + '<button type="button" class="rq-icon-btn" data-act="trDel" data-f="' + f.id + '" data-i="' + i + '" title="Remove row" aria-label="Remove row">×</button>'
+            var a = _trRowAmt(r);
+            return '<div class="rq-rt-row">'
+              + '<input type="text" data-f="' + f.id + '" data-k="tr" data-i="' + i + '" data-field="desc" value="' + _rqEsc(r.desc) + '" placeholder="e.g. Office to field site" aria-label="Route">'
+              + '<input type="number" inputmode="decimal" min="0" data-f="' + f.id + '" data-k="tr" data-i="' + i + '" data-field="amt" value="' + _rqEsc(a ? a : (r.amt || '')) + '" placeholder="0" aria-label="Amount">'
+              + '<button type="button" class="rq-icon-btn rq-rt-del" data-act="trDel" data-f="' + f.id + '" data-i="' + i + '" title="Remove route" aria-label="Remove route">×</button>'
+              + '<span class="rq-tr-tot" id="rqtt-' + f.id + '-' + i + '" hidden>' + fmt(a) + '</span>'
               + '</div>';
           }).join('') + '</div>'
-        + '<div class="rq-tr-foot"><button type="button" class="btn btn-ghost btn-sm" data-act="trAdd" data-f="' + f.id + '">+ Add row</button>'
+        + '<div class="rq-tr-foot"><button type="button" class="btn btn-ghost btn-sm" data-act="trAdd" data-f="' + f.id + '">+ Add route</button>'
         + '<div>Transport amount: <strong id="rqta-' + f.id + '">' + _rqEsc(ccy) + ' ' + fmt(_partAmount(f, bp)) + '</strong></div></div>'
         + '</div>';
     }
@@ -10781,9 +10851,6 @@ function _reqCardHtml(f, idx, v) {
       h += '<div class="form-group rq-misc-desc" style="margin:0"><label>Description of the cost <span class="rq-req">*</span></label>'
         + '<textarea rows="3" data-f="' + f.id + '" data-k="desc" placeholder="What exactly is this payment for? e.g. Printing 200 consent forms for VPA field team">' + _rqEsc(f.desc) + '</textarea>'
         + '<div class="rq-muted rq-small">Required for Miscellaneous requests — approvers will see this.</div></div>';
-    } else {
-      h += '<div class="form-group" style="margin:0"><label>Notes <span class="rq-muted" style="font-weight:400">(optional)</span></label>'
-        + '<input type="text" data-f="' + f.id + '" data-k="desc" value="' + _rqEsc(f.desc) + '" placeholder="Additional context"></div>';
     }
     h += '</div>';
   }
@@ -10960,7 +11027,7 @@ function _rqPrepareLine(f) {
   if (!spec) return;
   var tp = spec.parts.find(function(p){ return p.transport; });
   if (tp && !(f.transportRows || []).length) {
-    f.transportRows = [{ desc: '', qty: 1, unit: (tp.std != null ? tp.std : '') }];
+    f.transportRows = [{ desc: '', amt: (tp.std != null ? tp.std : '') }];
   }
   if (!spec.needClient) { f.clientSN = ''; f.clientName = ''; f.clientQ = ''; }
 }
@@ -10980,14 +11047,15 @@ document.addEventListener('input', function(e) {
     if (!row) return;
     row[fld] = el.value;
     var tt = document.getElementById('rqtt-' + f.id + '-' + i);
-    if (tt) tt.textContent = fmt(_rqNum(row.qty) * _rqNum(row.unit));
+    if (fld === 'amt') { delete row.qty; delete row.unit; }
+    if (tt) tt.textContent = fmt(_trRowAmt(row));
   } else if (k === 'clientSN') {
     f.clientSN = el.value.trim();
     _updateSnUi(f);
   } else if (k === 'projQ') {
     f.projQ = el.value;
     var pr = document.getElementById('rqpr-' + f.id);
-    if (pr) pr.innerHTML = _projResultsHtml(f);
+    if (pr) pr.innerHTML = _projResultsHtml(f, true);
     var ps = document.getElementById('rqps-' + f.id);
     if (ps) ps.innerHTML = _projOptionsHtml(f);
     return;
@@ -11012,7 +11080,7 @@ document.addEventListener('keydown', function(e) {
   var hits = _projMatches(f);
   if (!hits.length) return;
   _rqSetProject(f, hits[0]);
-  f.projQ = '';
+  f.projQ = ''; f.projPicking = false;
   _renderReqForms();
   scheduleRequestFormDraftSave();
 });
@@ -11055,7 +11123,7 @@ document.addEventListener('click', function(e) {
   e.preventDefault();
   if (act === 'remove') { e.stopPropagation(); _removeReqForm(f.id); return; }
   if (act === 'cat') {
-    if (f.category !== v) { f.category = v; _rqResetLine(f); }
+    if (f.category !== v) { f.category = v; _rqResetLine(f); _rqAutoLine(f); }
   } else if (act === 'line') {
     _rqResetLine(f);
     f.lineKey = v;
@@ -11063,14 +11131,16 @@ document.addEventListener('click', function(e) {
   } else if (act === 'changeLine') {
     _rqResetLine(f);
   } else if (act === 'trAdd') {
-    f.transportRows = (f.transportRows || []).concat([{ desc: '', qty: 1, unit: '' }]);
+    f.transportRows = (f.transportRows || []).concat([{ desc: '', amt: '' }]);
   } else if (act === 'trDel') {
     var i = parseInt(el.getAttribute('data-i'), 10);
     f.transportRows.splice(i, 1);
-    if (!f.transportRows.length) f.transportRows.push({ desc: '', qty: 1, unit: '' });
+    if (!f.transportRows.length) f.transportRows.push({ desc: '', amt: '' });
+  } else if (act === 'projChange') {
+    f.projPicking = true; f.projQ = '';
   } else if (act === 'pickProject') {
     _rqSetProject(f, v);
-    f.projQ = '';
+    f.projQ = ''; f.projPicking = false;
   } else if (act === 'pickClient') {
     var c = getClientForProject(v, f.project);
     if (!c) { toast('That client is not valid for ' + f.project); return; }
@@ -11599,9 +11669,9 @@ async function submitAllRequests() {
         : (notes || (f.category + ' -- ' + p.line.costSummary));
       var breakdown = null;
       if (p.transport) {
-        breakdown = (f.transportRows || []).map(function(r) {
-          var q = _rqNum(r.qty), u = _rqNum(r.unit);
-          return { desc: r.desc || '', qty: q, unit: u, total: q * u };
+        breakdown = (f.transportRows || []).filter(function(r) { return (r.desc && String(r.desc).trim()) || _trRowAmt(r) > 0; }).map(function(r) {
+          var a = _trRowAmt(r);
+          return { desc: r.desc || '', total: a };
         });
       }
       requestsStore.push({
@@ -15242,7 +15312,11 @@ function renderGovDashboard_() {
       + '<div class="stat-value" style="color:' + color + '">' + val + '</div><div class="stat-sub">' + sub + '</div>'
       + '<div class="kpi-pop" role="tooltip">' + popHtml + '</div></div>';
   };
-  var html = '<div class="stats gov-kpis">'
+  // One grid for every dashboard KPI so all cards are the same size
+  var ds = document.getElementById('dashStats');
+  var pre = ds ? ds.innerHTML : '';
+  if (ds) ds.classList.add('is-merged');
+  var html = '<div class="stats gov-kpis dash-kpi-grid">' + pre
     + calcCard('ROI rate', calc.roiText, 'Value ÷ resolved paid', 'var(--brand)', calc.roiPop)
     + card('Value delivered', fmtK(k.value.amount, cur), k.value.count + ' paid and submitted on KOBO' + (k.late.count ? ' · ' + k.late.count + ' late' : ''), 'var(--success)', '', 'govValue')
     + calcCard('Paid Not Submitted', fmtK(k.loss.amount, cur), k.loss.count + ' overdue · ' + k.underReview.count + ' in review · ' + k.flaggedRequesters + ' flagged', 'var(--danger)', calc.lossPop)
