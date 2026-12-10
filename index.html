@@ -2,8 +2,202 @@
 <html lang="en">
 <head>
 <script>
-window.FACILI_BUILD = '2026-12-10 11:25'; try { console.info('FACILI build ' + window.FACILI_BUILD); } catch (e) {}
+window.FACILI_BUILD = '2026-12-10 15:40'; try { console.info('FACILI build ' + window.FACILI_BUILD); } catch (e) {}
 </script>
+<script>
+/* ── FACILI multiselect: turns a <select> into a checkbox dropdown (the select stays the source of truth) ── */
+(function() {
+  var SEP = '\u0001';
+  var open = null;
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  function realOpts(sel) { return Array.prototype.filter.call(sel.options, function(o) { return o.value !== ''; }); }
+  function allOpt(sel) { for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === '') return sel.options[i]; return null; }
+  window.msVals = function(sel) {
+    if (!sel) return [];
+    return Array.prototype.filter.call(sel.options, function(o) { return o.selected && o.value !== ''; }).map(function(o) { return o.value; });
+  };
+  window.msJoin = function(sel) { return msVals(sel).join(SEP); };
+  window.msSplit = function(s) {
+    if (Array.isArray(s)) return s.filter(function(x) { return x !== '' && x != null; });
+    return String(s == null ? '' : s).split(SEP).map(function(x) { return x.trim(); }).filter(Boolean);
+  };
+  /** Select exactly these values (adds any that are missing from the list) */
+  window.msSet = function(sel, vals) {
+    if (!sel) return;
+    vals = msSplit(vals);
+    vals.forEach(function(v) {
+      if (!Array.prototype.some.call(sel.options, function(o) { return o.value === v; })) {
+        var o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o);
+      }
+    });
+    Array.prototype.forEach.call(sel.options, function(o) { o.selected = o.value === '' ? !vals.length : vals.indexOf(o.value) !== -1; });
+    msSync(sel);
+  };
+  function fix(sel) {
+    var any = msVals(sel).length > 0, a = allOpt(sel);
+    if (a) a.selected = !any;
+  }
+  function label(sel) {
+    var v = msVals(sel), a = allOpt(sel), allT = a ? a.textContent : 'All';
+    if (!v.length) return allT;
+    if (v.length === 1) {
+      var o = Array.prototype.filter.call(sel.options, function(x) { return x.value === v[0]; })[0];
+      return o ? o.textContent : v[0];
+    }
+    return /^All /i.test(allT) ? v.length + ' ' + allT.replace(/^All /i, '') : v.length + ' selected';
+  }
+  window.msSync = function(sel) {
+    if (!sel || !sel.__ms) return;
+    var v = msVals(sel), b = sel.__ms.btn;
+    b.querySelector('.ms-lbl').textContent = label(sel);
+    b.classList.toggle('has-val', v.length > 0);
+    b.title = v.length > 1 ? v.join(', ') : '';
+    if (open && open.sel === sel) renderList();
+  };
+  window.msSyncAll = function() { Array.prototype.forEach.call(document.querySelectorAll('select.ms-native'), msSync); };
+  window.msEnhance = function(sel, opts) {
+    if (!sel) return null;
+    if (sel.__ms) return sel.__ms;
+    opts = opts || {};
+    var had = msVals(sel);
+    sel.multiple = true;
+    Array.prototype.forEach.call(sel.options, function(o) { o.selected = o.value === '' ? !had.length : had.indexOf(o.value) !== -1; });
+    var w = document.createElement('div');
+    w.className = 'ms' + (opts.cls ? ' ' + opts.cls : '');
+    sel.parentNode.insertBefore(w, sel);
+    w.appendChild(sel);
+    sel.classList.add('ms-native');
+    sel.setAttribute('tabindex', '-1'); sel.setAttribute('aria-hidden', 'true');
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'ms-btn'; btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false');
+    if (sel.id) btn.id = sel.id + '-ms';
+    btn.innerHTML = '<span class="ms-lbl"></span><svg class="ms-car" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+    w.insertBefore(btn, sel);
+    // a <label for="sel"> should open the dropdown
+    if (sel.id) { var lb = document.querySelector('label[for="' + sel.id + '"]'); if (lb) lb.setAttribute('for', btn.id); }
+    sel.__ms = { wrap: w, btn: btn, opts: opts };
+    btn.addEventListener('click', function(e) { e.stopPropagation(); if (open && open.sel === sel) close(); else openFor(sel); });
+    try { new MutationObserver(function() { msSync(sel); }).observe(sel, { childList: true, subtree: true, characterData: true }); } catch (e) {}
+    msSync(sel);
+    return sel.__ms;
+  };
+  function visible(sel) {
+    var q = open ? open.q : '';
+    return realOpts(sel).filter(function(o) { return !q || o.textContent.toLowerCase().indexOf(q) !== -1; });
+  }
+  function renderList() {
+    if (!open) return;
+    var sel = open.sel, list = open.pop.querySelector('.ms-list');
+    var vis = visible(sel);
+    var all = sel.options;
+    list.innerHTML = vis.length ? vis.map(function(o) {
+      var i = Array.prototype.indexOf.call(all, o);
+      return '<label class="ms-opt' + (o.selected ? ' is-on' : '') + '"><input type="checkbox" data-i="' + i + '"' + (o.selected ? ' checked' : '') + '><span>' + esc(o.textContent) + '</span></label>';
+    }).join('') : '<div class="ms-empty">' + (open.q ? 'No matches' : 'Nothing to choose yet') + '</div>';
+    var n = msVals(sel).length;
+    var acts = open.pop.querySelector('.ms-acts');
+    acts.innerHTML = (open.q && vis.length ? '<button type="button" data-act="match">Select ' + vis.length + ' shown</button>' : '<span class="ms-count">' + (n ? n + ' selected' : 'Showing all') + '</span>')
+      + '<button type="button" data-act="none"' + (n ? '' : ' disabled') + '>Clear</button>';
+  }
+  function fire(sel) { fix(sel); msSync(sel); sel.dispatchEvent(new Event('change', { bubbles: true })); }
+  function place() {
+    if (!open) return;
+    var r = open.sel.__ms.btn.getBoundingClientRect(), pop = open.pop;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var w = Math.min(Math.max(r.width, 240), vw - 16);
+    pop.style.width = w + 'px';
+    var left = Math.min(Math.max(8, r.left), vw - w - 8);
+    var below = vh - r.bottom - 12, above = r.top - 12;
+    var up = below < 220 && above > below;
+    var maxH = Math.max(160, Math.min(380, up ? above : below));
+    pop.style.maxHeight = maxH + 'px';
+    pop.style.left = left + 'px';
+    if (up) { pop.style.top = ''; pop.style.bottom = (vh - r.top + 4) + 'px'; }
+    else { pop.style.bottom = ''; pop.style.top = (r.bottom + 4) + 'px'; }
+  }
+  function openFor(sel) {
+    close();
+    var o = sel.__ms.opts, n = realOpts(sel).length;
+    var search = o.search || n > 8;
+    var pop = document.createElement('div');
+    pop.className = 'ms-pop';
+    pop.innerHTML = (search ? '<div class="ms-search"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="search" placeholder="' + esc(o.searchPlaceholder || 'Search…') + '" autocomplete="off"></div>' : '')
+      + '<div class="ms-acts"></div><div class="ms-list" role="listbox" aria-multiselectable="true"></div>';
+    document.body.appendChild(pop);
+    open = { sel: sel, pop: pop, q: '' };
+    sel.__ms.btn.classList.add('is-open'); sel.__ms.btn.setAttribute('aria-expanded', 'true');
+    var inp = pop.querySelector('.ms-search input');
+    if (inp) inp.addEventListener('input', function() { open.q = inp.value.toLowerCase().trim(); renderList(); });
+    pop.addEventListener('click', function(e) {
+      e.stopPropagation();
+      var a = e.target.closest && e.target.closest('button[data-act]');
+      if (!a) return;
+      if (a.dataset.act === 'match') visible(sel).forEach(function(x) { x.selected = true; });
+      else realOpts(sel).forEach(function(x) { x.selected = false; });
+      fire(sel);
+    });
+    pop.addEventListener('change', function(e) {
+      var cb = e.target;
+      if (!cb || cb.type !== 'checkbox') return;
+      var x = sel.options[+cb.getAttribute('data-i')];
+      if (x) x.selected = cb.checked;
+      fire(sel);
+    });
+    renderList(); place();
+    if (inp && !(window.matchMedia && matchMedia('(hover: none)').matches)) setTimeout(function() { try { inp.focus(); } catch (e) {} }, 0);
+  }
+  function close() {
+    if (!open) return;
+    try { open.pop.remove(); } catch (e) {}
+    if (open.sel.__ms) { open.sel.__ms.btn.classList.remove('is-open'); open.sel.__ms.btn.setAttribute('aria-expanded', 'false'); }
+    open = null;
+  }
+  window.msClose = close;
+  document.addEventListener('click', function(e) { if (open && !open.pop.contains(e.target)) close(); });
+  document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && open) { var b = open.sel.__ms.btn; close(); try { b.focus(); } catch (x) {} } });
+  window.addEventListener('resize', function() { if (open) place(); });
+  document.addEventListener('scroll', function(e) {
+    if (!open || open.pop.contains(e.target)) return;
+    if (!document.body.contains(open.sel.__ms.btn) || open.sel.__ms.btn.offsetParent === null) { close(); return; }
+    place();
+  }, true);
+})();
+</script>
+<style>
+.ms { position:relative; display:inline-flex; min-width:0; }
+html body .ms > select.ms-native { display:none !important; }
+html body .ms-btn { display:inline-flex; align-items:center; justify-content:space-between; gap:8px; width:100%; min-width:120px; max-width:220px; height:34px; padding:0 10px; border:1px solid #CBD5E1; border-radius:8px; background:#fff; color:#0F172A; font:inherit; font-size:12.5px; font-weight:500; text-align:left; cursor:pointer; box-sizing:border-box; }
+html body .ms-btn:hover { border-color:#94A3B8; }
+html body .ms-btn.is-open, html body .ms-btn:focus-visible { border-color:#1E4DB7; box-shadow:0 0 0 2px rgba(30,77,183,.15); outline:none; }
+html body .ms-btn.has-val { border-color:#1E4DB7; background:#EEF3FF; color:#1E4DB7; font-weight:600; }
+html body .ms-btn .ms-lbl { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+html body .ms-btn .ms-car { flex-shrink:0; color:#64748B; transition:transform .12s; }
+html body .ms-btn.is-open .ms-car { transform:rotate(180deg); }
+.ms-pop { position:fixed; z-index:10050; display:flex; flex-direction:column; background:#fff; border:1px solid #CBD5E1; border-radius:10px; box-shadow:0 12px 32px rgba(15,23,42,.18); overflow:hidden; font-size:13px; color:#0F172A; }
+.ms-pop .ms-search { display:flex; align-items:center; gap:6px; padding:8px 10px; border-bottom:1px solid #E2E8F0; color:#64748B; flex-shrink:0; }
+.ms-pop .ms-search input { flex:1; min-width:0; border:0 !important; outline:none !important; box-shadow:none !important; font:inherit; font-size:13px; padding:4px 0 !important; height:auto !important; background:transparent !important; }
+.ms-pop .ms-acts { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; border-bottom:1px solid #F1F5F9; font-size:11.5px; color:#64748B; flex-shrink:0; }
+.ms-pop .ms-acts button { border:0; background:none; color:#1E4DB7; font:inherit; font-weight:600; cursor:pointer; padding:2px 0; }
+.ms-pop .ms-acts button[disabled] { color:#CBD5E1; cursor:default; }
+.ms-pop .ms-list { overflow-y:auto; padding:4px 0; -webkit-overflow-scrolling:touch; }
+.ms-pop .ms-opt { display:flex !important; align-items:center; gap:9px; padding:7px 12px; margin:0 !important; cursor:pointer; font-size:13px !important; font-weight:400 !important; text-transform:none !important; letter-spacing:0 !important; color:#0F172A !important; line-height:1.3; }
+.ms-pop .ms-opt:hover { background:#F1F5F9; }
+.ms-pop .ms-opt.is-on { font-weight:600 !important; }
+.ms-pop .ms-opt input { width:16px !important; height:16px !important; margin:0 !important; flex-shrink:0; accent-color:#1E4DB7; cursor:pointer; }
+.ms-pop .ms-opt span { overflow-wrap:anywhere; }
+.ms-pop .ms-empty { padding:14px 12px; color:#94A3B8; text-align:center; font-size:12.5px; }
+body .dash-f .ms { display:flex; width:100%; }
+body .dash-f .ms-btn { max-width:none; height:36px; font-size:13.5px; }
+@media (max-width: 768px) {
+  html body .table-filter-bar .ms { width:100%; }
+  html body .table-filter-bar .ms-btn { max-width:none; height:40px; font-size:14px; }
+  body .dash-f .ms-btn { height:42px; font-size:15px; }
+  .ms-pop .ms-opt { padding:11px 14px; font-size:15px !important; }
+  .ms-pop .ms-opt input { width:18px !important; height:18px !important; }
+  .ms-pop .ms-search input { font-size:16px; }
+}
+</style>
+
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -4742,6 +4936,17 @@ html body .bgt-cat-link { cursor:pointer; border-radius:6px; padding:2px 4px; ma
 html body .bgt-cat-link:hover, html body .bgt-cat-link:focus-visible { background:#F1F5F9; outline:none; }
 html body .bgt-cat-link:hover .budget-legend-name { text-decoration:underline; }
 </style>
+<style>
+/* Paid Requests header: filtered total + room on phones */
+html body .paid-header-left #paidTotal { white-space:nowrap; }
+html body .paid-header-left #paidTotal.is-filtered { background:#EEF3FF !important; color:#1E4DB7 !important; }
+html body .paid-header-left #paidTotal.is-filtered::before { content:'Filtered · '; font-weight:600; }
+@media (max-width: 768px) {
+  html body .paid-card-header { flex-wrap:wrap !important; row-gap:8px !important; }
+  html body .paid-card-header .paid-header-left { flex:1 1 100%; }
+  html body .paid-card-header .paid-toolbar { flex:1 1 100%; justify-content:flex-end; }
+}
+</style>
 </head>
 <body>
 
@@ -4865,6 +5070,7 @@ html body .bgt-cat-link:hover .budget-legend-name { text-decoration:underline; }
         <div class="dash-f"><label for="dfProject">Project</label><select id="dfProject"><option value="">All projects</option></select></div>
         <div class="dash-f"><label for="dfCountry">Country</label><select id="dfCountry"><option value="">All countries</option></select></div>
         <div class="dash-f"><label for="dfMonth">Budget month</label><select id="dfMonth"><option value="">All months</option></select></div>
+        <div class="dash-f"><label for="dfStatus">Budget status</label><select id="dfStatus"><option value="">All statuses</option></select></div>
         <button type="button" class="btn btn-ghost btn-sm dash-f-clear" id="dfClear">Clear</button>
       </div>
       <div id="dashStats" class="stats"></div>
@@ -5117,6 +5323,10 @@ html body .bgt-cat-link:hover .budget-legend-name { text-decoration:underline; }
             <button type="button" class="btn btn-secondary btn-sm admin-only viewer-hidden paid-pdf-btn" onclick="downloadAcknowledgedPDF()" title="Download acknowledged PDF">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               PDF
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm viewer-hidden paid-csv-btn" onclick="exportPaidCsv_()" title="Download the filtered paid requests as CSV">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              CSV
             </button>
             <button type="button" class="btn btn-ghost btn-sm admin-only" id="delSelPaid" onclick="deleteSelected('paid')" style="display:none;color:var(--danger);border-color:var(--danger)">
               Delete (<span id="delCountPaid">0</span>)
@@ -5728,7 +5938,7 @@ html body .bgt-cat-link:hover .budget-legend-name { text-decoration:underline; }
       <div class="card-header usr-table-head">
         <div class="card-title">Users <span id="userCount" class="badge badge-gray" style="margin-left:6px">0</span></div>
         <div class="usr-filters">
-          <select id="usrCountryFilter" onchange="setUsersFilter('country', this.value)"><option value="">All countries</option></select>
+          <select id="usrCountryFilter" onchange="setUsersFilter('country', msVals(this))"><option value="">All countries</option></select>
         </div>
       </div>
       <div class="card-body" style="padding:0">
@@ -7087,15 +7297,20 @@ function renderDashboard() {
   try { renderDashCharts_(C); } catch (eC) { console.warn('dash charts', eC); }
 }
 
-// ── Dashboard filters (project, country, budget month, client SN, dates) ──
+// ── Dashboard filters (project, country, budget month, budget status) — each can hold several values ──
+var DASH_STATUS = [['within', 'Within budget (under 80%)'], ['near', 'Nearing limit (80–100%)'], ['over', 'Over budget'], ['nobudget', 'Spent without budget']];
 var _dashF = (function() {
   var f = {};
   try { f = JSON.parse(localStorage.getItem('mrv_dash_f') || '{}') || {}; } catch (e) {}
-  var out = { project: f.project || '', country: f.country || '', month: f.month || '' };   // Client SN / dates live on Field Requests & My Submissions
-  out._order = (f._order || []).filter(function(k) { return out[k]; });
+  var arr = function(v) { return Array.isArray(v) ? v.filter(Boolean).map(String) : (v ? [String(v)] : []); };
+  var out = { project: arr(f.project), country: arr(f.country), month: arr(f.month), status: arr(f.status) };
+  out._order = (f._order || []).filter(function(k) { return k !== 'status' && out[k] && out[k].length; });
   return out;
 })();
-function dashFilterActive_() { return !!(_dashF.project || _dashF.country || _dashF.month); }
+function dashF_(k) { var v = _dashF[k]; return Array.isArray(v) ? v : (v ? [String(v)] : []); }
+function dashHas_(k, v) { var a = dashF_(k); return !a.length || a.indexOf(String(v == null ? '' : v)) !== -1; }
+function dashFilterActive_() { return ['project', 'country', 'month', 'status'].some(function(k) { return dashF_(k).length; }); }
+function dashSave_() { try { localStorage.setItem('mrv_dash_f', JSON.stringify(_dashF)); } catch (e) {} }
 function dashMonthKey_(l) { return (String(l.month || '').trim() + ' ' + String(l.year || '').trim()).trim(); }
 function dashPrfAmount_(p) {
   var lineSum = 0; (p.lines || []).forEach(function(ln) { lineSum += parseFloat(ln.amount) || 0; });
@@ -7116,16 +7331,20 @@ function dashInDates_(v) {
   if (_dashF.to && d > parseInt(_dashF.to.replace(/-/g, ''), 10)) return false;
   return true;
 }
+/** Budget status of a project from its budget and paid actuals */
+function dashBudgetStatus_(budget, actual) {
+  if (!(budget > 0)) return actual > 0 ? 'nobudget' : '';
+  if (actual > budget) return 'over';
+  return (actual / budget * 100) >= DASH_EXHAUST_PCT ? 'near' : 'within';
+}
 /** Everything the dashboard shows, after the filters. Budgets ignore Client SN and dates. */
 function dashCtx_() {
   var F = _dashF, BL = budgetLines || [];
   var projCountry = {};
   BL.forEach(function(l) { if (l.project && l.country && !projCountry[l.project]) projCountry[l.project] = l.country; });
+  var useMonth = dashF_('month').length > 0;
   var lines = BL.filter(function(l) {
-    if (F.project && l.project !== F.project) return false;
-    if (F.country && String(l.country || '') !== F.country) return false;
-    if (F.month && dashMonthKey_(l) !== F.month) return false;
-    return true;
+    return dashHas_('project', l.project) && dashHas_('country', String(l.country || '').trim()) && dashHas_('month', dashMonthKey_(l));
   });
   var lineKey = function(x) { return [x.project, x.type, x.category, x.costSummary].join('|'); };
   var keySet = {}, allKeys = {}, projSet = {};
@@ -7134,9 +7353,9 @@ function dashCtx_() {
   var snQ = String(F.sn || '').trim();
   var snKey = snQ ? ((typeof mrvSnKey_ === 'function') ? mrvSnKey_(snQ) : snQ.replace(/^0+/, '')) : '';
   var inScope = function(r) {
-    if (F.project && r.project !== F.project) return false;
-    if (F.country && String(r.country || projCountry[r.project] || '') !== F.country) return false;
-    if (F.month) {
+    if (!dashHas_('project', r.project)) return false;
+    if (!dashHas_('country', String(r.country || projCountry[r.project] || '').trim())) return false;
+    if (useMonth) {
       var k = lineKey(r);
       if (allKeys[k] ? !keySet[k] : !projSet[r.project]) return false;
     }
@@ -7152,9 +7371,9 @@ function dashCtx_() {
   });
   var prfs = (prfStore || []).filter(function(p) {
     if (!p || String(p.status || '').toLowerCase() !== 'paid') return false;
-    if (F.project && p.project !== F.project) return false;
-    if (F.country && String(p.country || projCountry[p.project] || '') !== F.country) return false;
-    if (F.month && !projSet[p.project]) return false;
+    if (!dashHas_('project', p.project)) return false;
+    if (!dashHas_('country', String(p.country || projCountry[p.project] || '').trim())) return false;
+    if (useMonth && !projSet[p.project]) return false;
     if (snKey) return false;               // PRFs are not per client
     return dashInDates_(p.paidAt || p.date);
   });
@@ -7166,36 +7385,50 @@ function dashCtx_() {
     }
     return dashInDates_(r.rejectedAt || r.date);
   });
+  // Budget status: worked out per project from what the other filters leave, then applied to everything
+  var bs = {};
+  lines.forEach(function(l) { (bs[l.project] = bs[l.project] || { b: 0, a: 0 }).b += parseFloat(l.budgetedAmount) || 0; });
+  requests.forEach(function(r) { if (r.status === 'Paid') (bs[r.project] = bs[r.project] || { b: 0, a: 0 }).a += parseFloat(r.amount) || 0; });
+  var statusOf = {};
+  Object.keys(bs).forEach(function(p) { statusOf[p] = dashBudgetStatus_(bs[p].b, bs[p].a); });
+  var stF = dashF_('status');
+  if (stF.length) {
+    var okP = function(p) { return stF.indexOf(statusOf[p] || '') !== -1; };
+    lines = lines.filter(function(l) { return okP(l.project); });
+    requests = requests.filter(function(r) { return okP(r.project); });
+    prfs = prfs.filter(function(p) { return okP(p.project); });
+    rejects = rejects.filter(function(r) { return okP(r.project); });
+  }
   var roi = null;
-  return { budgetLines: lines, requests: requests, prfs: prfs, rejects: rejects, filtered: dashFilterActive_(),
+  return { budgetLines: lines, requests: requests, prfs: prfs, rejects: rejects, filtered: dashFilterActive_(), statusOf: statusOf,
     roi: function() { return roi || (roi = govRoi_({ requests: requests, rejects: rejects })); } };
 }
 function dashFillFilterOptions_() {
   var BL = budgetLines || [];
-  var fill = function(id, values, allLabel, cur) {
+  var fill = function(id, values, allLabel, cur, labels) {
     var el = document.getElementById(id); if (!el) return;
     var sig = values.join('\u0001');
     if (el.getAttribute('data-sig') !== sig) {
-      el.innerHTML = '<option value="">' + allLabel + '</option>' + values.map(function(v) { return '<option value="' + kpiEsc_(v) + '">' + kpiEsc_(v) + '</option>'; }).join('');
+      el.innerHTML = '<option value="">' + allLabel + '</option>' + values.map(function(v, i) { return '<option value="' + kpiEsc_(v) + '">' + kpiEsc_(labels ? labels[i] : v) + '</option>'; }).join('');
       el.setAttribute('data-sig', sig);
     }
-    if (cur && values.indexOf(cur) === -1) el.insertAdjacentHTML('beforeend', '<option value="' + kpiEsc_(cur) + '">' + kpiEsc_(cur) + '</option>');
-    el.value = cur || '';
+    try { msEnhance(el, id === 'dfProject' ? { search: true, searchPlaceholder: 'Search projects…' } : {}); } catch (e) {}
+    msSet(el, cur);
   };
   var uniq = function(arr) { var o = {}; arr.forEach(function(v) { if (v) o[v] = 1; }); return Object.keys(o); };
   // Cascading: each list only offers values that exist together with the other selections
   // A filter is narrowed only by filters picked BEFORE it (the first one picked keeps its full list);
   // a filter not yet picked is narrowed by everything picked so far.
-  var order = (_dashF._order || []).filter(function(k) { return _dashF[k]; });
+  var order = (_dashF._order || []).filter(function(k) { return dashF_(k).length; });
   var narrowedBy = function(key) {
     var i = order.indexOf(key);
     return i === -1 ? order : order.slice(0, i);
   };
   var match = function(l, key) {
     var by = narrowedBy(key);
-    if (by.indexOf('project') !== -1 && l.project !== _dashF.project) return false;
-    if (by.indexOf('country') !== -1 && String(l.country || '').trim() !== _dashF.country) return false;
-    if (by.indexOf('month') !== -1 && dashMonthKey_(l) !== _dashF.month) return false;
+    if (by.indexOf('project') !== -1 && !dashHas_('project', l.project)) return false;
+    if (by.indexOf('country') !== -1 && !dashHas_('country', String(l.country || '').trim())) return false;
+    if (by.indexOf('month') !== -1 && !dashHas_('month', dashMonthKey_(l))) return false;
     return true;
   };
   var projects = uniq(BL.filter(function(l) { return match(l, 'project'); }).map(function(l) { return l.project; })
@@ -7209,45 +7442,53 @@ function dashFillFilterOptions_() {
     if (ma < 0) ma = (parseInt(pa[0], 10) || 0) - 1; if (mb < 0) mb = (parseInt(pb[0], 10) || 0) - 1;
     return (yb - ya) || (mb - ma);
   });
-  fill('dfProject', projects, 'All projects', _dashF.project);
-  fill('dfCountry', countries, 'All countries', _dashF.country);
-  fill('dfMonth', months, 'All months', _dashF.month);
+  fill('dfProject', projects, 'All projects', dashF_('project'));
+  fill('dfCountry', countries, 'All countries', dashF_('country'));
+  fill('dfMonth', months, 'All months', dashF_('month'));
+  fill('dfStatus', DASH_STATUS.map(function(x) { return x[0]; }), 'All statuses', dashF_('status'), DASH_STATUS.map(function(x) { return x[1]; }));
   var box = document.getElementById('dashFilters'); if (box) box.classList.toggle('is-filtered', dashFilterActive_());
 }
 function dashSetFilter_(k, v) {
-  _dashF[k] = v || '';
-  var ord = (_dashF._order || []).filter(function(x) { return x !== k && _dashF[x]; });
-  if (_dashF[k]) {
-    var at = (_dashF._order || []).indexOf(k);
-    // keep its place if it was already picked, otherwise it becomes the latest
-    if (at !== -1) { ord = (_dashF._order || []).filter(function(x) { return _dashF[x]; }); } else ord.push(k);
+  var vals = Array.isArray(v) ? v.filter(Boolean).map(String) : (v ? [String(v)] : []);
+  var was = dashF_(k).length > 0;
+  _dashF[k] = vals;
+  if (k !== 'status') {
+    var ord = (_dashF._order || []).filter(function(x) { return dashF_(x).length; });
+    if (!vals.length) ord = ord.filter(function(x) { return x !== k; });
+    else if (!was || ord.indexOf(k) === -1) { ord = ord.filter(function(x) { return x !== k; }); ord.push(k); }   // keeps its place if it was already picked
+    _dashF._order = ord;
+    // Drop other selections that no longer exist with the one just made (e.g. a project from another country)
+    var BL = budgetLines || [];
+    var fitsKey = function(l, key, val) {
+      return key === 'project' ? l.project === val : key === 'country' ? String(l.country || '').trim() === val : dashMonthKey_(l) === val;
+    };
+    if (vals.length) ['project', 'country', 'month'].filter(function(x) { return x !== k && dashF_(x).length; }).forEach(function(x) {
+      _dashF[x] = dashF_(x).filter(function(xv) {
+        var known = BL.some(function(l) { return fitsKey(l, x, xv); });
+        if (x === 'project' && !known) return true;                       // request-only project: leave it
+        return BL.some(function(l) { return fitsKey(l, x, xv) && vals.some(function(kv) { return fitsKey(l, k, kv); }); });
+      });
+    });
+    _dashF._order = _dashF._order.filter(function(x) { return dashF_(x).length; });
   }
-  _dashF._order = ord;
-  // Drop any other selection that no longer exists with the one just made (e.g. a project from another country)
-  var BL = budgetLines || [];
-  var fits = function(l, f) {
-    return (!f.project || l.project === f.project) && (!f.country || String(l.country || '').trim() === f.country) && (!f.month || dashMonthKey_(l) === f.month);
-  };
-  ['project', 'country', 'month'].filter(function(x) { return x !== k && _dashF[x]; }).forEach(function(x) {
-    var test = {}; test[k] = _dashF[k]; test[x] = _dashF[x];
-    var ok = BL.some(function(l) { return fits(l, test); })
-      || (x === 'project' && !BL.some(function(l) { return l.project === _dashF.project; }));   // request-only project: leave it
-    if (!ok) _dashF[x] = '';
-  });
-  _dashF._order = _dashF._order.filter(function(x) { return _dashF[x]; });
-  try { localStorage.setItem('mrv_dash_f', JSON.stringify(_dashF)); } catch (e) {}
+  dashSave_();
   renderDashboard();
 }
+/** Chart bar / exhaustion row: show just this project, or go back to all when it is already the only one */
+function dashToggleProject_(p) {
+  var cur = dashF_('project');
+  dashSetFilter_('project', cur.length === 1 && cur[0] === p ? [] : [p]);
+}
 (function wireDashFilters() {
-  var on = function(id, ev, k) {
+  var on = function(id, k) {
     var el = document.getElementById(id);
     if (!el) return;
-    el.addEventListener(ev, function() { dashSetFilter_(k, el.value.trim()); });
+    el.addEventListener('change', function() { dashSetFilter_(k, msVals(el)); });
   };
   var go = function() {
-    on('dfProject', 'change', 'project'); on('dfCountry', 'change', 'country'); on('dfMonth', 'change', 'month');
+    on('dfProject', 'project'); on('dfCountry', 'country'); on('dfMonth', 'month'); on('dfStatus', 'status');
     var cl = document.getElementById('dfClear');
-    if (cl) cl.addEventListener('click', function() { _dashF = {}; try { localStorage.removeItem('mrv_dash_f'); } catch (e) {} renderDashboard(); });
+    if (cl) cl.addEventListener('click', function() { _dashF = { project: [], country: [], month: [], status: [], _order: [] }; try { localStorage.removeItem('mrv_dash_f'); } catch (e) {} renderDashboard(); });
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
@@ -7305,7 +7546,7 @@ document.addEventListener('click', function(e) {
   var b = e.target && e.target.closest && e.target.closest('.dash-exh-row[data-proj]');
   if (!b) return;
   var p = b.getAttribute('data-proj');
-  dashSetFilter_('project', _dashF.project === p ? '' : p);
+  dashToggleProject_(p);
 });
 /** % labels drawn above each bar of the cost-summary chart */
 var dashShareLabels_ = {
@@ -7466,7 +7707,7 @@ function renderDashCharts_(C) {
   var clickProject = function(evt, els, chart) {
     if (!els || !els.length) return;
     var p = chart.data.labels[els[0].index];
-    if (p) dashSetFilter_('project', _dashF.project === p ? '' : p);
+    if (p) dashToggleProject_(p);
   };
   var base = function(extra) {
     var o = { responsive: true, maintainAspectRatio: false, animation: false, indexAxis: horiz ? 'y' : 'x', onClick: clickProject,
@@ -8028,6 +8269,8 @@ function enableBudgetSmartTable(types, countries) {
   // Custom filter bar (master-row aware)
   var barId = 'budget-smart-bar';
   var existing = document.getElementById(barId);
+  var keepT = msVals(document.getElementById('budgetTypeFilter')), keepC = msVals(document.getElementById('budgetCountryFilter'));
+  var keepQ = (document.getElementById('budgetSearchInput') || {}).value || '';
   if (existing) existing.remove();
 
   var bar = document.createElement('div');
@@ -8053,6 +8296,13 @@ function enableBudgetSmartTable(types, countries) {
   if (header) header.insertAdjacentElement('afterend', bar);
   else card.insertBefore(bar, card.firstChild);
 
+  try {
+    var bt = document.getElementById('budgetTypeFilter'), bc = document.getElementById('budgetCountryFilter');
+    msEnhance(bt); msEnhance(bc);
+    msSet(bt, keepT.filter(function(v) { return (types || []).map(String).indexOf(v) !== -1; }));
+    msSet(bc, keepC.filter(function(v) { return (countries || []).map(String).indexOf(v) !== -1; }));
+    if (keepQ) document.getElementById('budgetSearchInput').value = keepQ;
+  } catch (e) {}
   // Init page state for budget masters
   window._budgetPageState = window._budgetPageState || { page: 1, pageSize: 15 };
   applyBudgetPageFilter();
@@ -8083,8 +8333,9 @@ function applyBudgetPageFilter() {
   var tbody = document.getElementById('budgetProjectCards');
   if (!tbody) return;
   var term = ((document.getElementById('budgetSearchInput') || {}).value || '').toLowerCase().trim();
-  var typeF = ((document.getElementById('budgetTypeFilter') || {}).value || '').toLowerCase();
-  var ctryF = ((document.getElementById('budgetCountryFilter') || {}).value || '').toLowerCase();
+  var typeF = msVals(document.getElementById('budgetTypeFilter')).map(function(x) { return x.toLowerCase(); });
+  var ctryF = msVals(document.getElementById('budgetCountryFilter')).map(function(x) { return x.toLowerCase(); });
+  try { msSyncAll(); } catch (e) {}
 
   try { budgetProjChip_(); } catch (e) {}
   var masters = Array.from(tbody.querySelectorAll('tr.bgt-master'));
@@ -8095,8 +8346,8 @@ function applyBudgetPageFilter() {
     var text = (m.textContent || '').toLowerCase();
     var ok = true;
     if (term && text.indexOf(term) === -1) ok = false;
-    if (typeF && (m.dataset.type || '').toLowerCase() !== typeF) ok = false;
-    if (ctryF && (m.dataset.country || '').toLowerCase() !== ctryF) ok = false;
+    if (typeF.length && typeF.indexOf((m.dataset.type || '').toLowerCase()) === -1) ok = false;
+    if (ctryF.length && ctryF.indexOf((m.dataset.country || '').toLowerCase()) === -1) ok = false;
     if (window._budgetProjSet && !window._budgetProjSet[m.dataset.project || '']) ok = false;
     if (ok) matched.push({ m: m, d: d });
     else {
@@ -11388,7 +11639,11 @@ function kpiRefs_(key) {
 function kpiGoTable_(key, label) {
   var fromDash = !!window._kpiFromDash;
   var fl = fromDash && typeof dashFilterActive_ === 'function' && dashFilterActive_()
-    ? ' (' + ['project', 'country', 'month'].filter(function(k) { return _dashF[k]; }).map(function(k) { return _dashF[k]; }).join(' · ') + ')' : '';
+    ? ' (' + ['project', 'country', 'month', 'status'].filter(function(k) { return dashF_(k).length; }).map(function(k) {
+        var v = dashF_(k);
+        if (k === 'status') v = v.map(function(x) { var d = DASH_STATUS.filter(function(s) { return s[0] === x; })[0]; return d ? d[1].replace(/\s*\(.*\)$/, '') : x; });
+        return v.length > 2 ? v.length + ' ' + (k === 'country' ? 'countries' : k === 'status' ? 'statuses' : k + 's') : v.join(', ');
+      }).join(' · ') + ')' : '';
   var tag = (fromDash ? 'Dashboard: ' : '') + (label || key) + fl;
   if (key === 'budget' || key === 'projSpent' || key === 'projRemain' || key === 'projUsage') {
     var projs = null;
@@ -13198,6 +13453,69 @@ function newestFirst_(fields) {
 }
 var _paidSort = 'date-desc';
 
+/** Paid Requests header figure: the total of the rows that pass the current filters (all pages) */
+function paidTotalUpdate_(rows, totalAll) {
+  var pt = document.getElementById('paidTotal'); if (!pt) return;
+  var by = {}, order = [];
+  rows.forEach(function(r) {
+    var c = r.getAttribute('data-ccy') || getDefaultCurrency();
+    if (!(c in by)) { by[c] = 0; order.push(c); }
+    by[c] += parseFloat(r.getAttribute('data-amount')) || 0;
+  });
+  if (!order.length) order = [getDefaultCurrency()], by[order[0]] = 0;
+  pt.textContent = order.map(function(c) { return c + ' ' + fmt(by[c]); }).join(' · ');
+  var filtered = rows.length < totalAll;
+  pt.classList.toggle('is-filtered', filtered);
+  pt.title = rows.length + ' of ' + totalAll + ' paid request' + (totalAll === 1 ? '' : 's') + (filtered ? ' (filtered)' : '');
+}
+/** CSV of the paid requests that pass the current filters — every page, one line per request */
+function exportPaidCsv_() {
+  var tid = 'bodyPaid';
+  if (!_pageState[tid]) { try { paginateTable(tid, 20); } catch (e) {} }
+  var st = _pageState[tid];
+  var map = window._paidRowMap || {};
+  var trs = st ? st.allRows.filter(function(r) { return _rowMatchesFilters(r, st); }) : [];
+  var roi = null; try { roi = govRoi_(); } catch (e) {}
+  var koboTxt = function(r) {
+    try { var h = govKoboCell_(r, roi) || ''; var m = h.match(/<span class="badge[^"]*"[^>]*>([^<]*)<\/span>/); return m ? m[1].replace(/&amp;/g, '&') : ''; } catch (e) { return ''; }
+  };
+  var day = function(v) { try { return v ? fmtDate(v) : ''; } catch (e) { return String(v || ''); } };
+  var cell = function(v) {
+    v = v == null ? '' : String(v);
+    if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;                   // keep spreadsheet formulas from running
+    return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  };
+  var head = ['Request ID', 'Project', 'Client SN', 'Client name', 'Category', 'Cost summary', 'Cost item', 'Description', 'Amount', 'Currency',
+    'Requester', 'Payee #', 'Requested', 'Approved by', 'Approved at', 'Paid at', 'KOBO status', 'Acknowledged by', 'Acknowledged at'];
+  var lines = [head.map(cell).join(',')], n = 0, total = 0;
+  trs.forEach(function(tr) {
+    var g = map[tr.getAttribute('data-ref') || ''];
+    if (!g) return;
+    (g._members && g._members.length ? g._members : [g]).forEach(function(r) {
+      var ccy = ''; try { ccy = getCurrency(r.project, r.type); } catch (e) {}
+      var payee = ''; try { payee = lookupPayee(r) || ''; } catch (e) { payee = r.payeeNumber || ''; }
+      var desc = ''; try { desc = reqUserDescription_(r); } catch (e) { desc = r.description || ''; }
+      var amt = parseFloat(r.amount) || 0;
+      n++; total += amt;
+      lines.push([
+        getRequestId(r), r.project || '', r.clientSN || '', r.clientName || '', r.category || r.type || '', r.costSummary || '', r.costItem || '', desc,
+        amt.toFixed(2), ccy || getDefaultCurrency(), r.requester || '', payee,
+        day(r.date || r.createdAt || r.submittedAt), r.approvedBy || r.approver || '', day(r.approvedAt || r.approvedDate),
+        day(r.paidAt || r.sigTime || r.paidDate), koboTxt(r), r.requesterSigName || '', day(r.requesterSigTime)
+      ].map(cell).join(','));
+    });
+  });
+  if (!n) { try { toast('No paid requests match the current filters'); } catch (e) {} return; }
+  var blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  var d = new Date(), pad = function(x) { return (x < 10 ? '0' : '') + x; };
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'FACILI_Paid_Requests_' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '_' + pad(d.getHours()) + pad(d.getMinutes()) + '.csv';
+  document.body.appendChild(a); a.click();
+  setTimeout(function() { try { URL.revokeObjectURL(a.href); a.remove(); } catch (e) {} }, 1500);
+  try { toast('Exported ' + n + ' paid request' + (n === 1 ? '' : 's') + ' to CSV'); } catch (e) {}
+}
+
 function sortAndRebuild() {
   var sel = document.getElementById('paidSortSelect');
   if (sel) _paidSort = sel.value;
@@ -13368,6 +13686,8 @@ function _rebuildRequestsTableNow() {
       bp_el.innerHTML = '<tr><td colspan="14" style="padding:24px;text-align:center;color:var(--muted)">No paid requests yet</td></tr>';
     } else {
       var paidHtml = [];
+      window._paidRowMap = {};
+      paid.forEach(function(x) { if (x) window._paidRowMap[String(x.ref || '')] = x; });
       for (var pi = 0; pi < paid.length; pi++) {
         try {
           var r = paid[pi];
@@ -13396,7 +13716,8 @@ function _rebuildRequestsTableNow() {
           try { amt = fmt(r.amount || 0); } catch (e) { amt = String(r.amount || 0); }
           paidHtml.push(
             '<tr'+(isExcessReq_(r)?' class="rq-excess-row"':'')
-            +' data-project="'+String(r.project||'').replace(/"/g,'&quot;')+'" data-status="Paid" data-ref="'+String(r.ref||'').replace(/"/g,'&quot;')+'">'
+            +' data-project="'+String(r.project||'').replace(/"/g,'&quot;')+'" data-status="Paid" data-ref="'+String(r.ref||'').replace(/"/g,'&quot;')+'"'
+            +' data-amount="'+(parseFloat(r.amount)||0)+'" data-ccy="'+_rqEsc(ccy||getDefaultCurrency())+'">'
             + chkCell
             + '<td style="font-family:ui-monospace,IBM Plex Mono,monospace;font-size:11.5px;font-weight:600;letter-spacing:.03em;white-space:nowrap;color:#1E4DB7">'
               + _rqEsc(reqId) + '</td>'
@@ -15693,16 +16014,19 @@ function renderUsersTable() {
   }
   var cf = document.getElementById('usrCountryFilter');
   if (cf) {
-    cf.innerHTML = '<option value="">All countries</option>' + countries.map(function(c){ return '<option value="' + esc(c) + '"' + (c === _usersFilter.country ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('')
-      + '<option value="__none"' + (_usersFilter.country === '__none' ? ' selected' : '') + '>No country (all access)</option>';
+    var ucs = msSplit(_usersFilter.country);
+    cf.innerHTML = '<option value="">All countries</option>' + countries.map(function(c){ return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('')
+      + '<option value="__none">No country (all access)</option>';
+    try { msEnhance(cf); } catch (e) {}
+    msSet(cf, ucs.filter(function(c) { return c === '__none' || countries.indexOf(c) !== -1; }));
   }
 
   var list = usersStore.filter(function(u) {
     if (_usersFilter.role && (u.role || 'requester') !== _usersFilter.role) return false;
     if (_usersFilter.special === 'link' && !/invite/i.test(u.source || '')) return false;
     if (_usersFilter.special === 'nosig' && (u.hasSignature || (u.role || 'requester') !== 'requester')) return false;
-    if (_usersFilter.country === '__none' && u.country) return false;
-    if (_usersFilter.country && _usersFilter.country !== '__none' && u.country !== _usersFilter.country) return false;
+    var ucf = msSplit(_usersFilter.country);
+    if (ucf.length && !(ucf.indexOf(u.country || '__none') !== -1 || (!u.country && ucf.indexOf('__none') !== -1))) return false;
     return true;
   }).sort(function(a, b) {
     var ra = ROLES.indexOf(a.role || 'requester'), rb = ROLES.indexOf(b.role || 'requester');
@@ -16839,8 +17163,8 @@ function paginateTable(tbodyId, pageSize) {
     pageSize: pageSize,
     allRows: rows,
     filter: inp ? inp.value : (prev.filter || ''),
-    statusFilter: sel ? sel.value : (prev.statusFilter || ''),
-    projectFilter: prj ? (prj.value || prev.projectFilter || '') : (prev.projectFilter || ''),
+    statusFilter: sel ? msJoin(sel) : (prev.statusFilter || ''),
+    projectFilter: prj ? (msJoin(prj) || prev.projectFilter || '') : (prev.projectFilter || ''),
     snFilter: _tblVal('snfilter-' + tbodyId, prev.snFilter),
     fromFilter: _tblVal('fromfilter-' + tbodyId, prev.fromFilter),
     toFilter: _tblVal('tofilter-' + tbodyId, prev.toFilter),
@@ -16857,14 +17181,14 @@ function paginateTable(tbodyId, pageSize) {
 
 function _rowMatchesFilters(row, state) {
   var term = (state.filter || '').toLowerCase().trim();
-  var st = (state.statusFilter || '').toLowerCase().trim();
+  var sts = msSplit(state.statusFilter).map(function(x) { return x.toLowerCase(); });
   var text = (row.textContent || '').toLowerCase();
   if (term && text.indexOf(term) === -1) return false;
-  if (st) {
-    // Prefer badge text / data-status
+  if (sts.length) {
+    // Prefer badge text / data-status; a row passes when it matches any picked status
     var badge = row.querySelector('.badge');
     var statusText = (row.getAttribute('data-status') || (badge ? badge.textContent : '') || '').toLowerCase().trim();
-    if (statusText.indexOf(st) === -1 && text.indexOf(st) === -1) return false;
+    if (!sts.some(function(st) { return statusText.indexOf(st) !== -1 || text.indexOf(st) !== -1; })) return false;
   }
   return true;
 }
@@ -16876,6 +17200,8 @@ function applyPageFilter(tbodyId) {
   if (!tbody) return;
 
   var filtered = state.allRows.filter(function(r){ return _rowMatchesFilters(r, state); });
+  try { msSyncAll(); } catch (eMs) {}
+  if (tbodyId === 'bodyPaid') { try { paidTotalUpdate_(filtered, state.allRows.length); } catch (ePt) {} }
   var totalFiltered = filtered.length;
   var totalAll = state.allRows.length;
   var pages = Math.max(1, Math.ceil(totalFiltered / state.pageSize) || 1);
@@ -17020,11 +17346,11 @@ function addTableFilter(tbodyId, placeholder, options) {
     if (ss && options.statusOptions) {
       var want = options.statusOptions.join('|');
       if (ss.getAttribute('data-opts') !== want) {
-        var keep = ss.value;
+        var keep = msVals(ss).filter(function(v) { return options.statusOptions.indexOf(v) !== -1; });
         ss.innerHTML = '<option value="">All statuses</option>' + options.statusOptions.map(function(o){ return '<option value="'+o+'">'+o+'</option>'; }).join('');
-        ss.value = options.statusOptions.indexOf(keep) !== -1 ? keep : '';
+        msSet(ss, keep);
         ss.setAttribute('data-opts', want);
-        if (_pageState[tbodyId]) _pageState[tbodyId].statusFilter = ss.value;
+        if (_pageState[tbodyId]) _pageState[tbodyId].statusFilter = msJoin(ss);
       }
     }
     return;
@@ -17073,6 +17399,8 @@ function addTableFilter(tbodyId, placeholder, options) {
 
   if (header) header.insertAdjacentElement('afterend', bar);
   else card.insertBefore(bar, card.firstChild);
+  try { msEnhance(document.getElementById('statusfilter-' + tbodyId)); } catch (e) {}
+  try { msEnhance(document.getElementById('projectfilter-' + tbodyId), { search: true, searchPlaceholder: 'Search projects…' }); } catch (e) {}
 }
 
 function filterTable(tbodyId, value) {
@@ -17094,7 +17422,8 @@ function filterTableStatus(tbodyId, value) {
     state = _pageState[tbodyId];
   }
   if (!state) return;
-  state.statusFilter = value || '';
+  var ss = document.getElementById('statusfilter-' + tbodyId);
+  state.statusFilter = ss ? msJoin(ss) : (value || '');
   state.page = 1;
   applyPageFilter(tbodyId);
 }
@@ -17172,7 +17501,8 @@ function filterTableProject(tbodyId, value) {
   }
   if (!state) return;
   // encode project filter into the text filter channel with a marker
-  state.projectFilter = value || '';
+  var ps = document.getElementById('projectfilter-' + tbodyId);
+  state.projectFilter = ps ? msJoin(ps) : (value || '');
   state.page = 1;
   // monkey-patch match via data attribute preference
   applyPageFilter(tbodyId);
@@ -17183,10 +17513,12 @@ var _origRowMatches = _rowMatchesFilters;
 _rowMatchesFilters = function(row, state) {
   if (!_origRowMatches(row, state)) return false;
   if (!_rowSnDateOk(row, state)) return false;
-  var pf = (state.projectFilter || '').toLowerCase().trim();
-  if (!pf) return true;
-  var proj = (row.getAttribute('data-project') || row.textContent || '').toLowerCase();
-  return proj.indexOf(pf) !== -1;
+  var pfs = msSplit(state.projectFilter).map(function(x) { return x.toLowerCase(); });
+  if (!pfs.length) return true;
+  var dp = row.getAttribute('data-project');
+  if (dp != null) { dp = dp.toLowerCase().trim(); return pfs.indexOf(dp) !== -1; }
+  var proj = (row.textContent || '').toLowerCase();
+  return pfs.some(function(pf) { return proj.indexOf(pf) !== -1; });
 };
 
 function clearFilter(tbodyId) {
@@ -17222,14 +17554,17 @@ function refreshProjectFilterOptions(tbodyId) {
     var p = r.getAttribute('data-project') || '';
     if (p) projects[p] = true;
   });
-  var cur = sel.value;
+  var st = _pageState[tbodyId];
+  var cur = msVals(sel);
+  if (!cur.length && st && st.projectFilter) cur = msSplit(st.projectFilter);
   var names = Object.keys(projects).sort();
-  sel.innerHTML = '<option value="">All projects</option>' +
-    names.map(function(p){ return '<option value="'+p.replace(/"/g,'&quot;')+'">'+p.replace(/</g,'&lt;')+'</option>'; }).join('');
-  if (cur && names.indexOf(cur) === -1) {
-    sel.insertAdjacentHTML('beforeend', '<option value="'+cur.replace(/"/g,'&quot;')+'">'+cur.replace(/</g,'&lt;')+'</option>');
+  var sig = names.join('\u0001');
+  if (sel.getAttribute('data-sig') !== sig) {
+    sel.innerHTML = '<option value="">All projects</option>' +
+      names.map(function(p){ return '<option value="'+p.replace(/"/g,'&quot;')+'">'+p.replace(/</g,'&lt;')+'</option>'; }).join('');
+    sel.setAttribute('data-sig', sig);
   }
-  if (cur) sel.value = cur;
+  msSet(sel, cur);
 }
 
 function enableSmartTable(tbodyId, opts) {
