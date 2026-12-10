@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <script>
-window.FACILI_BUILD = '2026-12-08 10:30'; try { console.info('FACILI build ' + window.FACILI_BUILD); } catch (e) {}
+window.FACILI_BUILD = '2026-12-10 09:45'; try { console.info('FACILI build ' + window.FACILI_BUILD); } catch (e) {}
 </script>
 
 <meta charset="UTF-8">
@@ -4732,6 +4732,15 @@ html body #view-dashboard .dash-kpi-grid.stats { grid-template-columns:repeat(5,
 html body #view-dashboard .dash-kpi-grid .stat-card { min-height:92px; }
 html body #view-dashboard #dashStats.is-merged { display:none !important; }
 html body #view-dashboard .dash-kpi-grid.stats { grid-auto-rows:1fr !important; align-items:stretch; }
+
+/* Projects: figures that open the Paid requests behind them */
+html body tr.bgt-line-link { cursor:pointer; }
+html body tr.bgt-line-link:hover > td { background:#F5F8FF !important; }
+html body .bgt-act-link { cursor:pointer; text-decoration:underline; text-decoration-style:dotted; text-underline-offset:3px; text-decoration-color:#94A3B8; }
+html body tr.bgt-line-link:hover .bgt-act-link, html body .bgt-act-link:hover { text-decoration-style:solid; text-decoration-color:currentColor; }
+html body .bgt-cat-link { cursor:pointer; border-radius:6px; padding:2px 4px; margin:0 -4px; }
+html body .bgt-cat-link:hover, html body .bgt-cat-link:focus-visible { background:#F1F5F9; outline:none; }
+html body .bgt-cat-link:hover .budget-legend-name { text-decoration:underline; }
 </style>
 </head>
 <body>
@@ -7818,14 +7827,16 @@ function renderBudgetView() {
       var rem = bud - a;
       var p  = bud ? Math.min(100, Math.round(a/bud*100)) : 0;
       var pc = p>85?'var(--danger)':p>60?'var(--warn)':'var(--teal)';
-      return '<tr>'
+      var dq = function(x) { return String(x||'').replace(/"/g,'&quot;'); };
+      return '<tr' + (a > 0 ? ' class="bgt-line-link" title="Show the paid requests behind this line"'
+          + ' data-dp="'+dq(g.project)+'" data-dt="'+dq(g.type)+'" data-dc="'+dq(l.category)+'" data-ds="'+dq(l.costSummary)+'" data-di="'+dq(l.costItem)+'"' : '') + '>'
         + '<td>'+(l.category||'')+'</td>'
         + '<td style="font-weight:500;color:var(--ink)">'+(l.costSummary||'')+'</td>'
         + '<td style="color:var(--muted)">'+(l.costItem||'')+'</td>'
         + '<td style="color:var(--muted);white-space:nowrap">'+(l.unitOfMeasure||'')+'</td>'
         + '<td style="text-align:center;color:var(--muted)">'+(l.currency||r.ccy)+'</td>'
         + '<td style="text-align:right;font-weight:600;white-space:nowrap">'+fmt(bud)+'</td>'
-        + '<td style="text-align:right;font-weight:600;color:var(--success);white-space:nowrap">'+fmt(a)+'</td>'
+        + '<td style="text-align:right;font-weight:600;color:var(--success);white-space:nowrap">'+(a > 0 ? '<span class="bgt-act-link">'+fmt(a)+'</span>' : fmt(a))+'</td>'
         + '<td style="text-align:right;font-weight:600;color:'+(rem<0?'var(--danger)':'var(--ink-mid)')+';white-space:nowrap">'+(rem<0?'−':'')+fmt(Math.abs(rem))+'</td>'
         + '<td style="width:120px">'
           + '<div style="display:flex;align-items:center;gap:8px">'
@@ -7855,7 +7866,7 @@ function renderBudgetView() {
       + '<td>'+(g.country ? '<span class="badge badge-blue">'+g.country+'</span>' : '<span style="color:var(--muted)">—</span>')+'</td>'
       + '<td style="text-align:right;color:var(--muted)">'+g.lines.length+'</td>'
       + '<td style="text-align:right;font-weight:600;white-space:nowrap">'+r.ccy+' '+fmt(r.total)+'</td>'
-      + '<td style="text-align:right;font-weight:600;color:var(--purple);white-space:nowrap">'+r.ccy+' '+fmt(r.actual)+'</td>'
+      + '<td style="text-align:right;font-weight:600;color:var(--purple);white-space:nowrap">'+(r.actual > 0 ? '<span class="bgt-act-link" data-drill-proj="1" title="Show the paid requests for this project">'+r.ccy+' '+fmt(r.actual)+'</span>' : r.ccy+' '+fmt(r.actual))+'</td>'
       + '<td style="text-align:right;font-weight:600;color:'+(r.remain<0?'var(--danger)':'var(--success)')+';white-space:nowrap">'
         + (r.remain<0?'−':'')+r.ccy+' '+fmt(Math.abs(r.remain))+'</td>'
       + '<td style="min-width:110px">'
@@ -7905,7 +7916,7 @@ function renderBudgetView() {
                 + '<tfoot><tr style="background:var(--surface);font-weight:700">'
                   + '<td colspan="5" style="padding:8px 10px;font-size:11px;color:var(--muted);text-transform:uppercase">Total</td>'
                   + '<td style="text-align:right;padding:8px 10px">'+fmt(r.total)+'</td>'
-                  + '<td style="text-align:right;padding:8px 10px;color:var(--success)">'+fmt(r.actual)+'</td>'
+                  + '<td style="text-align:right;padding:8px 10px;color:var(--success)">'+(r.actual > 0 ? '<span class="bgt-act-link" data-drill-proj="1" title="Show all paid requests for this project">'+fmt(r.actual)+'</span>' : fmt(r.actual))+'</td>'
                   + '<td style="text-align:right;padding:8px 10px;color:'+(r.remain<0?'var(--danger)':'var(--ink)')+'">'+fmt(r.remain)+'</td>'
                   + '<td style="padding:8px 10px;color:'+barClr+'">'+r.pct+'% used</td>'
                 + '</tr></tfoot>'
@@ -8238,6 +8249,8 @@ function renderProjectRowCharts(gid, master) {
         maintainAspectRatio: false,
         animation: false,
         cutout: '62%',
+        onClick: function(evt, els) { if (els && els.length) bgtGoPaid_({ project: project, type: type, category: labels[els[0].index] }); },
+        onHover: function(evt, els) { if (evt && evt.native && evt.native.target) evt.native.target.style.cursor = (els && els.length) ? 'pointer' : 'default'; },
         plugins: {
           legend: { display: false },
           tooltip: {
@@ -8266,7 +8279,7 @@ function renderProjectRowCharts(gid, master) {
   if (leg) {
     leg.innerHTML = labels.map(function(name, i) {
       var pct = total ? Math.round(byCat[name]/total*100) : 0;
-      return '<div class="budget-legend-item" title="Paid ' + (typeof fmt==='function'?fmt(byCat[name]):byCat[name]) + '">'
+      return '<div class="budget-legend-item bgt-cat-link" role="button" tabindex="0" data-dp="' + String(project).replace(/"/g,'&quot;') + '" data-dt="' + String(type).replace(/"/g,'&quot;') + '" data-dc="' + String(name).replace(/"/g,'&quot;') + '" title="Paid ' + (typeof fmt==='function'?fmt(byCat[name]):byCat[name]) + ' — show these requests">'
         + '<span class="budget-legend-swatch" style="background:'+colors[i]+'"></span>'
         + '<span class="budget-legend-name">'+String(name).replace(/</g,'&lt;')+'</span>'
         + '<span class="budget-legend-val">'+pct+'%</span>'
@@ -8274,6 +8287,52 @@ function renderProjectRowCharts(gid, master) {
     }).join('');
   }
 }
+
+/** Open Field Requests → Paid showing exactly the paid requests behind a budget figure. */
+function bgtGoPaid_(o) {
+  var paid = (requestsStore || []).filter(function(r) {
+    if (!r || r.status !== 'Paid' || r.project !== o.project) return false;
+    if (o.category != null) {
+      if (o.costSummary != null) {
+        // same matching as the Actual column: exact type, category and cost summary
+        return (r.type || '') === (o.type || '') && (r.category || '') === (o.category || '') && (r.costSummary || '') === (o.costSummary || '');
+      }
+      return (!o.type || !r.type || r.type === o.type) && ((String(r.category || '').trim() || 'Other') === o.category);
+    }
+    return (!o.type || (r.type || '') === o.type);
+  });
+  if (o.costSummary != null && o.costItem) {
+    var exact = paid.filter(function(r) { return (r.costItem || '') === o.costItem; });
+    if (exact.length) paid = exact;
+  }
+  var tag = o.project + (o.category ? ' · ' + o.category : '') + (o.costSummary ? ' · ' + o.costSummary : '') + (o.costItem && o.costItem !== o.costSummary ? ' · ' + o.costItem : '');
+  showView('requests');
+  try { switchReqTab('paid'); } catch (e) {}
+  setTimeout(function() {
+    try { rebuildRequestsTable(); } catch (e) {}
+    tableRefFilter_('bodyPaid', paid.map(function(r) { return String(r.ref); }), 'Projects: ' + tag);
+  }, 60);
+}
+document.addEventListener('click', function(e) {
+  var t = e.target && e.target.closest ? e.target : null; if (!t) return;
+  var line = t.closest('tr.bgt-line-link');
+  var cat = t.closest('.bgt-cat-link');
+  var proj = t.closest('[data-drill-proj]');
+  if (!line && !cat && !proj) return;
+  e.stopPropagation(); e.preventDefault();
+  if (proj) {
+    var m = proj.closest('tr.bgt-master') || (proj.closest('tr.bgt-detail') && proj.closest('tr.bgt-detail').previousElementSibling);
+    if (m) bgtGoPaid_({ project: m.dataset.project || '', type: m.dataset.type || '' });
+    return;
+  }
+  var el = line || cat;
+  var o = { project: el.getAttribute('data-dp') || '', type: el.getAttribute('data-dt') || '', category: el.getAttribute('data-dc') || '' };
+  if (line) { o.costSummary = el.getAttribute('data-ds') || ''; o.costItem = el.getAttribute('data-di') || ''; }
+  bgtGoPaid_(o);
+}, true);
+document.addEventListener('keydown', function(e) {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.classList && e.target.classList.contains('bgt-cat-link')) { e.preventDefault(); e.target.click(); }
+});
 
 function setupBudgetLineFilter(gid, body) {
   if (!body) return;
