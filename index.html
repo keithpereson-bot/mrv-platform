@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <script>
-window.FACILI_BUILD = '2026-12-10 09:45'; try { console.info('FACILI build ' + window.FACILI_BUILD); } catch (e) {}
+window.FACILI_BUILD = '2026-12-10 11:15'; try { console.info('FACILI build ' + window.FACILI_BUILD); } catch (e) {}
 </script>
 
 <meta charset="UTF-8">
@@ -11376,6 +11376,7 @@ function kpiRefs_(key) {
     case 'actuals':    return { tab: 'paid', refs: refsOf(paid) };
     case 'govValue':   return { tab: 'paid', refs: unitRefs(['value', 'late']) };
     case 'govPending': return { tab: 'paid', refs: unitRefs(['pending']) };
+    case 'govLoss':    return { tab: 'paid', refs: unitRefs(['loss']) };
     case 'govSavings': return { tab: 'paid', refs: refsOf(excess('recover')).concat(unitRefs(['recovered'])) };
     case 'govExtra':   return { tab: 'paid', refs: refsOf(excess('norecover')) };
     case 'govNet':     return { tab: 'paid', refs: refsOf(excess('recover')).concat(unitRefs(['recovered'])).concat(refsOf(excess('norecover'))) };
@@ -11525,7 +11526,9 @@ document.addEventListener('click', function(e) {
   e.preventDefault();
   if (card.hasAttribute('data-kpi-go')) { try { filterHistory(card.getAttribute('data-kpi-go')); } catch (er) {} return; }
   window._kpiFromDash = !!card.closest('#view-dashboard');
-  kpiGoTable_(card.getAttribute('data-kpi'), card.querySelector('.stat-label') ? card.querySelector('.stat-label').textContent.trim() : '');
+  var lblEl = card.querySelector('.stat-label'), lbl = '';
+  if (lblEl) { var cl = lblEl.cloneNode(true); Array.prototype.forEach.call(cl.querySelectorAll('.kpi-calc-i'), function(x) { x.remove(); }); lbl = cl.textContent.trim(); }
+  kpiGoTable_(card.getAttribute('data-kpi'), lbl);
 });
 document.addEventListener('keydown', function(e) {
   if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -15366,8 +15369,8 @@ function renderGovDashboard_() {
   };
   var netSav = (k.costSavings.amount || 0) - (k.extraCost.amount || 0);
   var calc = govCalc_(roi, cur);
-  var calcCard = function(label, val, sub, color, popHtml) {
-    return '<div class="stat-card kpi-calc" tabindex="0"><div class="stat-label">' + label + ' <span class="kpi-calc-i" aria-hidden="true">i</span></div>'
+  var calcCard = function(label, val, sub, color, popHtml, kpi) {
+    return '<div class="stat-card kpi-calc" tabindex="0"' + (kpi ? ' data-kpi="' + kpi + '"' : '') + '><div class="stat-label">' + label + ' <span class="kpi-calc-i" aria-hidden="true">i</span></div>'
       + '<div class="stat-value" style="color:' + color + '">' + val + '</div><div class="stat-sub">' + sub + '</div>'
       + '<div class="kpi-pop" role="tooltip">' + popHtml + '</div></div>';
   };
@@ -15378,7 +15381,7 @@ function renderGovDashboard_() {
   var html = '<div class="stats gov-kpis dash-kpi-grid">' + pre
     + calcCard('ROI rate', calc.roiText, 'Value ÷ resolved paid', 'var(--brand)', calc.roiPop)
     + card('Value delivered', fmtK(k.value.amount, cur), k.value.count + ' paid and submitted on KOBO' + (k.late.count ? ' · ' + k.late.count + ' late' : ''), 'var(--success)', '', 'govValue')
-    + calcCard('Paid Not Submitted', fmtK(k.loss.amount, cur), k.loss.count + ' overdue · ' + k.underReview.count + ' in review · ' + k.flaggedRequesters + ' flagged', 'var(--danger)', calc.lossPop)
+    + calcCard('Paid Not Submitted', fmtK(k.loss.amount, cur), k.loss.count + ' overdue · ' + k.underReview.count + ' in review · ' + k.flaggedRequesters + ' flagged', 'var(--danger)', calc.lossPop, 'govLoss')
     + card('Awaiting KOBO', fmtK(k.pending.amount, cur), k.pending.count + ' within ' + roi.windowHours + 'h window', 'var(--ink)', '', 'govPending')
     + card('Costs avoided', fmtK(k.costsAvoided.amount, cur), k.costsAvoided.count + ' rejected request(s)', 'var(--success)', '', 'govAvoided')
     + card('Cost savings', fmtK(k.costSavings.amount, cur), k.costSavings.excessRecover.count + ' excess + ' + k.costSavings.justificationRejected.count + ' rejected justif. to recover', 'var(--success)', '', 'govSavings')
