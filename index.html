@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <script>
-window.FACILI_BUILD = '2026-12-17 13:10'; try { console.info('FACILI build ' + window.FACILI_BUILD); } catch (e) {}
+window.FACILI_BUILD = '2026-12-17 13:20'; try { console.info('FACILI build ' + window.FACILI_BUILD); } catch (e) {}
 </script>
 <script>
 /* ── FACILI multiselect: turns a <select> into a checkbox dropdown (the select stays the source of truth) ── */
@@ -4989,6 +4989,61 @@ html body #view-requests .req-tabs #tab-rejects.active .req-tab-title { color:#B
 html body #view-requests .req-tabs #tab-rejects.active svg { stroke:#B91C1C !important; }
 html body #view-requests .req-tabs #tab-rejects.active .req-tab-badge { background:#FEE2E2 !important; color:#B91C1C !important; }
 html body #view-requests .req-tabs #tab-rejects .req-tab-badge.is-alert { background:#DC2626 !important; color:#fff !important; box-shadow:0 0 0 2px #fff; }
+</style>
+<style>
+/* My Submissions tabs: same per-tab colours as Field Requests */
+html body #view-history .req-tabs #mfilt-all svg { stroke:#A5B4FC !important; }
+html body #view-history .req-tabs #mfilt-all .req-tab-badge { background:#6366F1 !important; color:#fff !important; }
+html body #view-history .req-tabs #mfilt-all:hover { background:rgba(255,255,255,.10) !important; box-shadow:inset 0 -2px 0 #A5B4FC !important; }
+html body #view-history .req-tabs #mfilt-all.active { background:#fff !important; color:#4338CA !important; box-shadow:inset 0 -3px 0 #6366F1, 0 1px 3px rgba(15,23,42,.25) !important; }
+html body #view-history .req-tabs #mfilt-all.active .req-tab-title { color:#4338CA !important; }
+html body #view-history .req-tabs #mfilt-all.active svg { stroke:#4338CA !important; }
+html body #view-history .req-tabs #mfilt-all.active .req-tab-badge { background:#E0E7FF !important; color:#4338CA !important; }
+html body #view-history .req-tabs #mfilt-all .req-tab-badge.is-alert { background:#6366F1 !important; color:#fff !important; box-shadow:0 0 0 2px #fff; }
+html body #view-history .req-tabs #mfilt-draft svg { stroke:#FCD34D !important; }
+html body #view-history .req-tabs #mfilt-draft .req-tab-badge { background:#F59E0B !important; color:#451A03 !important; }
+html body #view-history .req-tabs #mfilt-draft:hover { background:rgba(255,255,255,.10) !important; box-shadow:inset 0 -2px 0 #FCD34D !important; }
+html body #view-history .req-tabs #mfilt-draft.active { background:#fff !important; color:#B45309 !important; box-shadow:inset 0 -3px 0 #F59E0B, 0 1px 3px rgba(15,23,42,.25) !important; }
+html body #view-history .req-tabs #mfilt-draft.active .req-tab-title { color:#B45309 !important; }
+html body #view-history .req-tabs #mfilt-draft.active svg { stroke:#B45309 !important; }
+html body #view-history .req-tabs #mfilt-draft.active .req-tab-badge { background:#FEF3C7 !important; color:#B45309 !important; }
+html body #view-history .req-tabs #mfilt-draft .req-tab-badge.is-alert { background:#F59E0B !important; color:#451A03 !important; box-shadow:0 0 0 2px #fff; }
+html body #view-history .req-tabs #mfilt-approved svg { stroke:#7DD3FC !important; }
+html body #view-history .req-tabs #mfilt-approved .req-tab-badge { background:#0EA5E9 !important; color:#fff !important; }
+html body #view-history .req-tabs #mfilt-approved:hover { background:rgba(255,255,255,.10) !important; box-shadow:inset 0 -2px 0 #7DD3FC !important; }
+html body #view-history .req-tabs #mfilt-approved.active { background:#fff !important; color:#0369A1 !important; box-shadow:inset 0 -3px 0 #0EA5E9, 0 1px 3px rgba(15,23,42,.25) !important; }
+html body #view-history .req-tabs #mfilt-approved.active .req-tab-title { color:#0369A1 !important; }
+html body #view-history .req-tabs #mfilt-approved.active svg { stroke:#0369A1 !important; }
+html body #view-history .req-tabs #mfilt-approved.active .req-tab-badge { background:#E0F2FE !important; color:#0369A1 !important; }
+html body #view-history .req-tabs #mfilt-approved .req-tab-badge.is-alert { background:#0EA5E9 !important; color:#fff !important; box-shadow:0 0 0 2px #fff; }
+html body #view-history .req-tabs #mfilt-paid svg { stroke:#86EFAC !important; }
+html body #view-history .req-tabs #mfilt-paid .req-tab-badge { background:#16A34A !important; color:#fff !important; }
+html body #view-history .req-tabs #mfilt-paid:hover { background:rgba(255,255,255,.10) !important; box-shadow:inset 0 -2px 0 #86EFAC !important; }
+html body #view-history .req-tabs #mfilt-paid.active { background:#fff !important; color:#15803D !important; box-shadow:inset 0 -3px 0 #16A34A, 0 1px 3px rgba(15,23,42,.25) !important; }
+html body #view-history .req-tabs #mfilt-paid.active .req-tab-title { color:#15803D !important; }
+html body #view-history .req-tabs #mfilt-paid.active svg { stroke:#15803D !important; }
+html body #view-history .req-tabs #mfilt-paid.active .req-tab-badge { background:#DCFCE7 !important; color:#15803D !important; }
+html body #view-history .req-tabs #mfilt-paid .req-tab-badge.is-alert { background:#16A34A !important; color:#fff !important; box-shadow:0 0 0 2px #fff; }
+html body #view-history .req-tabs #mfilt-rejected svg { stroke:#FCA5A5 !important; }
+html body #view-history .req-tabs #mfilt-rejected .req-tab-badge { background:#DC2626 !important; color:#fff !important; }
+html body #view-history .req-tabs #mfilt-rejected:hover { background:rgba(255,255,255,.10) !important; box-shadow:inset 0 -2px 0 #FCA5A5 !important; }
+html body #view-history .req-tabs #mfilt-rejected.active { background:#fff !important; color:#B91C1C !important; box-shadow:inset 0 -3px 0 #DC2626, 0 1px 3px rgba(15,23,42,.25) !important; }
+html body #view-history .req-tabs #mfilt-rejected.active .req-tab-title { color:#B91C1C !important; }
+html body #view-history .req-tabs #mfilt-rejected.active svg { stroke:#B91C1C !important; }
+html body #view-history .req-tabs #mfilt-rejected.active .req-tab-badge { background:#FEE2E2 !important; color:#B91C1C !important; }
+html body #view-history .req-tabs #mfilt-rejected .req-tab-badge.is-alert { background:#DC2626 !important; color:#fff !important; box-shadow:0 0 0 2px #fff; }
+html body #view-history .req-tabs #mfilt-justif svg { stroke:#C4B5FD !important; }
+html body #view-history .req-tabs #mfilt-justif .req-tab-badge { background:#8B5CF6 !important; color:#fff !important; }
+html body #view-history .req-tabs #mfilt-justif:hover { background:rgba(255,255,255,.10) !important; box-shadow:inset 0 -2px 0 #C4B5FD !important; }
+html body #view-history .req-tabs #mfilt-justif.active { background:#fff !important; color:#6D28D9 !important; box-shadow:inset 0 -3px 0 #8B5CF6, 0 1px 3px rgba(15,23,42,.25) !important; }
+html body #view-history .req-tabs #mfilt-justif.active .req-tab-title { color:#6D28D9 !important; }
+html body #view-history .req-tabs #mfilt-justif.active svg { stroke:#6D28D9 !important; }
+html body #view-history .req-tabs #mfilt-justif.active .req-tab-badge { background:#EDE9FE !important; color:#6D28D9 !important; }
+html body #view-history .req-tabs #mfilt-justif .req-tab-badge.is-alert { background:#8B5CF6 !important; color:#fff !important; box-shadow:0 0 0 2px #fff; }
+/* Projects table: bold row text like the other tables */
+html body #budgetProjectCards tr.bgt-detail table tbody td { color:#0F172A !important; }
+html body #budgetProjectCards tr.bgt-master > td, html body #budgetProjectCards tr.bgt-master > td *:not(button):not(.btn):not(.btn *):not(button *):not(svg):not(svg *):not(img):not(canvas),
+html body #budgetProjectCards tr.bgt-detail table tbody td, html body #budgetProjectCards tr.bgt-detail table tbody td *:not(button):not(.btn):not(.btn *):not(button *):not(svg):not(svg *):not(img):not(canvas) { font-weight:700 !important; }
 </style>
 </head>
 <body>
