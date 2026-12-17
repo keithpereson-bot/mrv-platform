@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <script>
-window.FACILI_BUILD = '2026-12-10 15:40'; try { console.info('FACILI build ' + window.FACILI_BUILD); } catch (e) {}
+window.FACILI_BUILD = '2026-12-17 12:55'; try { console.info('FACILI build ' + window.FACILI_BUILD); } catch (e) {}
 </script>
 <script>
 /* ── FACILI multiselect: turns a <select> into a checkbox dropdown (the select stays the source of truth) ── */
@@ -10,7 +10,7 @@ window.FACILI_BUILD = '2026-12-10 15:40'; try { console.info('FACILI build ' + w
   var SEP = '\u0001';
   var open = null;
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
-  function realOpts(sel) { return Array.prototype.filter.call(sel.options, function(o) { return o.value !== ''; }); }
+  function realOpts(sel) { return Array.prototype.filter.call(sel.options, function(o) { return o.value !== '' && (!o.hidden || o.selected); }); }
   function allOpt(sel) { for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === '') return sel.options[i]; return null; }
   window.msVals = function(sel) {
     if (!sel) return [];
@@ -7403,74 +7403,88 @@ function dashCtx_() {
   return { budgetLines: lines, requests: requests, prfs: prfs, rejects: rejects, filtered: dashFilterActive_(), statusOf: statusOf,
     roi: function() { return roi || (roi = govRoi_({ requests: requests, rejects: rejects })); } };
 }
+/** The dashboard data with one filter left out — that filter's list then shows only values that exist with all the others */
+function dashCtxWithout_(k) {
+  var saved = _dashF, tmp = {};
+  Object.keys(saved).forEach(function(x) { tmp[x] = saved[x]; });
+  tmp[k] = [];
+  _dashF = tmp;
+  try { return dashCtx_(); } finally { _dashF = saved; }
+}
+var DASH_MONTHS_ = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+function dashMonthSort_(a, b) {
+  var pa = a.split(' '), pb = b.split(' ');
+  var ya = parseInt(pa[pa.length - 1], 10) || 0, yb = parseInt(pb[pb.length - 1], 10) || 0;
+  var ma = DASH_MONTHS_.indexOf(String(pa[0]).slice(0, 3).toLowerCase()), mb = DASH_MONTHS_.indexOf(String(pb[0]).slice(0, 3).toLowerCase());
+  if (ma < 0) ma = (parseInt(pa[0], 10) || 0) - 1; if (mb < 0) mb = (parseInt(pb[0], 10) || 0) - 1;
+  return (yb - ya) || (mb - ma);
+}
+/** What each dashboard filter can offer, given every OTHER filter that is set */
+function dashFacetOptions_(k) {
+  var C = dashCtxWithout_(k), o = {};
+  var add = function(v) { v = String(v == null ? '' : v).trim(); if (v) o[v] = 1; };
+  if (k === 'project') {
+    C.budgetLines.forEach(function(l) { add(l.project); });
+    C.requests.forEach(function(r) { add(r.project); });
+    return Object.keys(o).sort();
+  }
+  if (k === 'country') {
+    var pc = {};
+    (budgetLines || []).forEach(function(l) { if (l.project && l.country && !pc[l.project]) pc[l.project] = String(l.country).trim(); });
+    C.budgetLines.forEach(function(l) { add(l.country); });
+    C.requests.forEach(function(r) { add(r.country || pc[r.project]); });
+    return Object.keys(o).sort();
+  }
+  if (k === 'month') {
+    C.budgetLines.forEach(function(l) { add(dashMonthKey_(l)); });
+    return Object.keys(o).sort(dashMonthSort_);
+  }
+  // budget status: the statuses of the projects that the other filters leave
+  var inP = {};
+  C.budgetLines.forEach(function(l) { inP[l.project] = 1; });
+  C.requests.forEach(function(r) { inP[r.project] = 1; });
+  Object.keys(inP).forEach(function(p) { add(C.statusOf[p]); });
+  return DASH_STATUS.map(function(x) { return x[0]; }).filter(function(s) { return o[s]; });
+}
 function dashFillFilterOptions_() {
-  var BL = budgetLines || [];
-  var fill = function(id, values, allLabel, cur, labels) {
+  var fill = function(id, k, allLabel, labelOf) {
     var el = document.getElementById(id); if (!el) return;
+    var cur = dashF_(k);
+    var values = dashFacetOptions_(k);
+    cur.forEach(function(v) { if (values.indexOf(v) === -1) values.push(v); });   // a ticked value always stays in the list so it can be unticked
+    if (k === 'status') values.sort(function(a, b) { return DASH_STATUS.map(function(x) { return x[0]; }).indexOf(a) - DASH_STATUS.map(function(x) { return x[0]; }).indexOf(b); });
     var sig = values.join('\u0001');
     if (el.getAttribute('data-sig') !== sig) {
-      el.innerHTML = '<option value="">' + allLabel + '</option>' + values.map(function(v, i) { return '<option value="' + kpiEsc_(v) + '">' + kpiEsc_(labels ? labels[i] : v) + '</option>'; }).join('');
+      el.innerHTML = '<option value="">' + allLabel + '</option>' + values.map(function(v) { return '<option value="' + kpiEsc_(v) + '">' + kpiEsc_(labelOf ? labelOf(v) : v) + '</option>'; }).join('');
       el.setAttribute('data-sig', sig);
     }
     try { msEnhance(el, id === 'dfProject' ? { search: true, searchPlaceholder: 'Search projects…' } : {}); } catch (e) {}
     msSet(el, cur);
   };
-  var uniq = function(arr) { var o = {}; arr.forEach(function(v) { if (v) o[v] = 1; }); return Object.keys(o); };
-  // Cascading: each list only offers values that exist together with the other selections
-  // A filter is narrowed only by filters picked BEFORE it (the first one picked keeps its full list);
-  // a filter not yet picked is narrowed by everything picked so far.
-  var order = (_dashF._order || []).filter(function(k) { return dashF_(k).length; });
-  var narrowedBy = function(key) {
-    var i = order.indexOf(key);
-    return i === -1 ? order : order.slice(0, i);
-  };
-  var match = function(l, key) {
-    var by = narrowedBy(key);
-    if (by.indexOf('project') !== -1 && !dashHas_('project', l.project)) return false;
-    if (by.indexOf('country') !== -1 && !dashHas_('country', String(l.country || '').trim())) return false;
-    if (by.indexOf('month') !== -1 && !dashHas_('month', dashMonthKey_(l))) return false;
-    return true;
-  };
-  var projects = uniq(BL.filter(function(l) { return match(l, 'project'); }).map(function(l) { return l.project; })
-    .concat(!narrowedBy('project').length ? (requestsStore || []).map(function(r) { return r.project; }) : [])).sort();
-  var countries = uniq(BL.filter(function(l) { return match(l, 'country'); }).map(function(l) { return String(l.country || '').trim(); })).sort();
-  var MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
-  var months = uniq(BL.filter(function(l) { return match(l, 'month'); }).map(dashMonthKey_)).sort(function(a, b) {
-    var pa = a.split(' '), pb = b.split(' ');
-    var ya = parseInt(pa[pa.length - 1], 10) || 0, yb = parseInt(pb[pb.length - 1], 10) || 0;
-    var ma = MONTHS.indexOf(String(pa[0]).slice(0, 3).toLowerCase()), mb = MONTHS.indexOf(String(pb[0]).slice(0, 3).toLowerCase());
-    if (ma < 0) ma = (parseInt(pa[0], 10) || 0) - 1; if (mb < 0) mb = (parseInt(pb[0], 10) || 0) - 1;
-    return (yb - ya) || (mb - ma);
-  });
-  fill('dfProject', projects, 'All projects', dashF_('project'));
-  fill('dfCountry', countries, 'All countries', dashF_('country'));
-  fill('dfMonth', months, 'All months', dashF_('month'));
-  fill('dfStatus', DASH_STATUS.map(function(x) { return x[0]; }), 'All statuses', dashF_('status'), DASH_STATUS.map(function(x) { return x[1]; }));
+  fill('dfProject', 'project', 'All projects');
+  fill('dfCountry', 'country', 'All countries');
+  fill('dfMonth', 'month', 'All months');
+  fill('dfStatus', 'status', 'All statuses', function(v) { var d = DASH_STATUS.filter(function(x) { return x[0] === v; })[0]; return d ? d[1] : v; });
   var box = document.getElementById('dashFilters'); if (box) box.classList.toggle('is-filtered', dashFilterActive_());
 }
 function dashSetFilter_(k, v) {
   var vals = Array.isArray(v) ? v.filter(Boolean).map(String) : (v ? [String(v)] : []);
-  var was = dashF_(k).length > 0;
   _dashF[k] = vals;
-  if (k !== 'status') {
-    var ord = (_dashF._order || []).filter(function(x) { return dashF_(x).length; });
-    if (!vals.length) ord = ord.filter(function(x) { return x !== k; });
-    else if (!was || ord.indexOf(k) === -1) { ord = ord.filter(function(x) { return x !== k; }); ord.push(k); }   // keeps its place if it was already picked
-    _dashF._order = ord;
-    // Drop other selections that no longer exist with the one just made (e.g. a project from another country)
-    var BL = budgetLines || [];
-    var fitsKey = function(l, key, val) {
-      return key === 'project' ? l.project === val : key === 'country' ? String(l.country || '').trim() === val : dashMonthKey_(l) === val;
-    };
-    if (vals.length) ['project', 'country', 'month'].filter(function(x) { return x !== k && dashF_(x).length; }).forEach(function(x) {
-      _dashF[x] = dashF_(x).filter(function(xv) {
-        var known = BL.some(function(l) { return fitsKey(l, x, xv); });
-        if (x === 'project' && !known) return true;                       // request-only project: leave it
-        return BL.some(function(l) { return fitsKey(l, x, xv) && vals.some(function(kv) { return fitsKey(l, k, kv); }); });
+  // Every filter depends on the others: drop ticks elsewhere that no longer exist with this choice
+  // (e.g. a project that is not "Nearing limit", or a country with none of the picked projects)
+  if (vals.length) {
+    for (var pass = 0; pass < 3; pass++) {
+      var changed = false;
+      ['project', 'country', 'month', 'status'].forEach(function(x) {
+        if (x === k || !dashF_(x).length) return;
+        var opts = dashFacetOptions_(x);
+        var keep = dashF_(x).filter(function(xv) { return opts.indexOf(xv) !== -1; });
+        if (keep.length !== dashF_(x).length) { _dashF[x] = keep; changed = true; }
       });
-    });
-    _dashF._order = _dashF._order.filter(function(x) { return dashF_(x).length; });
+      if (!changed) break;
+    }
   }
+  _dashF._order = ['project', 'country', 'month'].filter(function(x) { return dashF_(x).length; });
   dashSave_();
   renderDashboard();
 }
@@ -8339,6 +8353,23 @@ function applyBudgetPageFilter() {
 
   try { budgetProjChip_(); } catch (e) {}
   var masters = Array.from(tbody.querySelectorAll('tr.bgt-master'));
+  // Type and country lists only offer values found in the projects the other filters leave
+  (function() {
+    var base = function(m, skip) {
+      if (term && (m.textContent || '').toLowerCase().indexOf(term) === -1) return false;
+      if (window._budgetProjSet && !window._budgetProjSet[m.dataset.project || '']) return false;
+      if (skip !== 'type' && typeF.length && typeF.indexOf((m.dataset.type || '').toLowerCase()) === -1) return false;
+      if (skip !== 'country' && ctryF.length && ctryF.indexOf((m.dataset.country || '').toLowerCase()) === -1) return false;
+      return true;
+    };
+    [['budgetTypeFilter', 'type'], ['budgetCountryFilter', 'country']].forEach(function(f) {
+      var el = document.getElementById(f[0]); if (!el) return;
+      var have = {};
+      masters.forEach(function(m) { if (base(m, f[1])) have[(m.dataset[f[1]] || '').toLowerCase()] = 1; });
+      Array.prototype.forEach.call(el.options, function(o) { if (o.value) o.hidden = !o.selected && !have[o.value.toLowerCase()]; });
+      try { msSync(el); } catch (e) {}
+    });
+  })();
   var matched = [];
   masters.forEach(function(m) {
     var d = m.nextElementSibling;
@@ -17184,13 +17215,37 @@ function _rowMatchesFilters(row, state) {
   var sts = msSplit(state.statusFilter).map(function(x) { return x.toLowerCase(); });
   var text = (row.textContent || '').toLowerCase();
   if (term && text.indexOf(term) === -1) return false;
-  if (sts.length) {
-    // Prefer badge text / data-status; a row passes when it matches any picked status
-    var badge = row.querySelector('.badge');
-    var statusText = (row.getAttribute('data-status') || (badge ? badge.textContent : '') || '').toLowerCase().trim();
-    if (!sts.some(function(st) { return statusText.indexOf(st) !== -1 || text.indexOf(st) !== -1; })) return false;
-  }
+  if (sts.length && !_rowStatusHit_(row, sts, text)) return false;
   return true;
+}
+/** Does the row match any of these (lower-case) statuses? Prefers badge text / data-status */
+function _rowStatusHit_(row, sts, text) {
+  if (text == null) text = (row.textContent || '').toLowerCase();
+  var badge = row.querySelector('.badge');
+  var statusText = (row.getAttribute('data-status') || (badge ? badge.textContent : '') || '').toLowerCase().trim();
+  return sts.some(function(st) { return statusText.indexOf(st) !== -1 || text.indexOf(st) !== -1; });
+}
+/** Filters depend on each other: each dropdown only offers values found in the rows the OTHER filters leave */
+function tblFacets_(tbodyId, state) {
+  var copy = function(over) { var o = {}; for (var k in state) o[k] = state[k]; for (var j in over) o[j] = over[j]; return o; };
+  var prj = document.getElementById('projectfilter-' + tbodyId);
+  if (prj) {
+    var sp = copy({ projectFilter: '' }), have = {};
+    state.allRows.forEach(function(r) { if (_rowMatchesFilters(r, sp)) have[String(r.getAttribute('data-project') || '').trim().toLowerCase()] = 1; });
+    Array.prototype.forEach.call(prj.options, function(o) { if (o.value) o.hidden = !o.selected && !have[o.value.trim().toLowerCase()]; });
+    try { msSync(prj); } catch (e) {}
+  }
+  var ss = document.getElementById('statusfilter-' + tbodyId);
+  if (ss) {
+    var sb = copy({ statusFilter: '' });
+    var base = state.allRows.filter(function(r) { return _rowMatchesFilters(r, sb); });
+    Array.prototype.forEach.call(ss.options, function(o) {
+      if (!o.value) return;
+      var v = [o.value.toLowerCase()];
+      o.hidden = !o.selected && !base.some(function(r) { return _rowStatusHit_(r, v); });
+    });
+    try { msSync(ss); } catch (e) {}
+  }
 }
 
 function applyPageFilter(tbodyId) {
@@ -17200,6 +17255,7 @@ function applyPageFilter(tbodyId) {
   if (!tbody) return;
 
   var filtered = state.allRows.filter(function(r){ return _rowMatchesFilters(r, state); });
+  try { tblFacets_(tbodyId, state); } catch (eFc) {}
   try { msSyncAll(); } catch (eMs) {}
   if (tbodyId === 'bodyPaid') { try { paidTotalUpdate_(filtered, state.allRows.length); } catch (ePt) {} }
   var totalFiltered = filtered.length;
