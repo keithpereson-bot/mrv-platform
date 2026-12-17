@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <script>
-window.FACILI_BUILD = '2026-12-17 12:55'; try { console.info('FACILI build ' + window.FACILI_BUILD); } catch (e) {}
+window.FACILI_BUILD = '2026-12-17 13:10'; try { console.info('FACILI build ' + window.FACILI_BUILD); } catch (e) {}
 </script>
 <script>
 /* ── FACILI multiselect: turns a <select> into a checkbox dropdown (the select stays the source of truth) ── */
@@ -4946,6 +4946,49 @@ html body .paid-header-left #paidTotal.is-filtered::before { content:'Filtered �
   html body .paid-card-header .paid-header-left { flex:1 1 100%; }
   html body .paid-card-header .paid-toolbar { flex:1 1 100%; justify-content:flex-end; }
 }
+</style>
+<style>
+/* Field Requests tabs: each tab has its own colour (Requests amber, Justifications violet, Queue sky, Paid green, Rejected red) */
+html body #view-requests .req-tabs #tab-drafts svg { stroke:#FCD34D !important; }
+html body #view-requests .req-tabs #tab-drafts .req-tab-badge { background:#F59E0B !important; color:#451A03 !important; }
+html body #view-requests .req-tabs #tab-drafts:hover { background:rgba(255,255,255,.10) !important; box-shadow:inset 0 -2px 0 #FCD34D !important; }
+html body #view-requests .req-tabs #tab-drafts.active { background:#fff !important; color:#B45309 !important; box-shadow:inset 0 -3px 0 #F59E0B, 0 1px 3px rgba(15,23,42,.25) !important; }
+html body #view-requests .req-tabs #tab-drafts.active .req-tab-title { color:#B45309 !important; }
+html body #view-requests .req-tabs #tab-drafts.active svg { stroke:#B45309 !important; }
+html body #view-requests .req-tabs #tab-drafts.active .req-tab-badge { background:#FEF3C7 !important; color:#B45309 !important; }
+html body #view-requests .req-tabs #tab-drafts .req-tab-badge.is-alert { background:#F59E0B !important; color:#451A03 !important; box-shadow:0 0 0 2px #fff; }
+html body #view-requests .req-tabs #tab-justify svg { stroke:#C4B5FD !important; }
+html body #view-requests .req-tabs #tab-justify .req-tab-badge { background:#8B5CF6 !important; color:#fff !important; }
+html body #view-requests .req-tabs #tab-justify:hover { background:rgba(255,255,255,.10) !important; box-shadow:inset 0 -2px 0 #C4B5FD !important; }
+html body #view-requests .req-tabs #tab-justify.active { background:#fff !important; color:#6D28D9 !important; box-shadow:inset 0 -3px 0 #8B5CF6, 0 1px 3px rgba(15,23,42,.25) !important; }
+html body #view-requests .req-tabs #tab-justify.active .req-tab-title { color:#6D28D9 !important; }
+html body #view-requests .req-tabs #tab-justify.active svg { stroke:#6D28D9 !important; }
+html body #view-requests .req-tabs #tab-justify.active .req-tab-badge { background:#EDE9FE !important; color:#6D28D9 !important; }
+html body #view-requests .req-tabs #tab-justify .req-tab-badge.is-alert { background:#8B5CF6 !important; color:#fff !important; box-shadow:0 0 0 2px #fff; }
+html body #view-requests .req-tabs #tab-queue svg { stroke:#7DD3FC !important; }
+html body #view-requests .req-tabs #tab-queue .req-tab-badge { background:#0EA5E9 !important; color:#fff !important; }
+html body #view-requests .req-tabs #tab-queue:hover { background:rgba(255,255,255,.10) !important; box-shadow:inset 0 -2px 0 #7DD3FC !important; }
+html body #view-requests .req-tabs #tab-queue.active { background:#fff !important; color:#0369A1 !important; box-shadow:inset 0 -3px 0 #0EA5E9, 0 1px 3px rgba(15,23,42,.25) !important; }
+html body #view-requests .req-tabs #tab-queue.active .req-tab-title { color:#0369A1 !important; }
+html body #view-requests .req-tabs #tab-queue.active svg { stroke:#0369A1 !important; }
+html body #view-requests .req-tabs #tab-queue.active .req-tab-badge { background:#E0F2FE !important; color:#0369A1 !important; }
+html body #view-requests .req-tabs #tab-queue .req-tab-badge.is-alert { background:#0EA5E9 !important; color:#fff !important; box-shadow:0 0 0 2px #fff; }
+html body #view-requests .req-tabs #tab-paid svg { stroke:#86EFAC !important; }
+html body #view-requests .req-tabs #tab-paid .req-tab-badge { background:#16A34A !important; color:#fff !important; }
+html body #view-requests .req-tabs #tab-paid:hover { background:rgba(255,255,255,.10) !important; box-shadow:inset 0 -2px 0 #86EFAC !important; }
+html body #view-requests .req-tabs #tab-paid.active { background:#fff !important; color:#15803D !important; box-shadow:inset 0 -3px 0 #16A34A, 0 1px 3px rgba(15,23,42,.25) !important; }
+html body #view-requests .req-tabs #tab-paid.active .req-tab-title { color:#15803D !important; }
+html body #view-requests .req-tabs #tab-paid.active svg { stroke:#15803D !important; }
+html body #view-requests .req-tabs #tab-paid.active .req-tab-badge { background:#DCFCE7 !important; color:#15803D !important; }
+html body #view-requests .req-tabs #tab-paid .req-tab-badge.is-alert { background:#16A34A !important; color:#fff !important; box-shadow:0 0 0 2px #fff; }
+html body #view-requests .req-tabs #tab-rejects svg { stroke:#FCA5A5 !important; }
+html body #view-requests .req-tabs #tab-rejects .req-tab-badge { background:#DC2626 !important; color:#fff !important; }
+html body #view-requests .req-tabs #tab-rejects:hover { background:rgba(255,255,255,.10) !important; box-shadow:inset 0 -2px 0 #FCA5A5 !important; }
+html body #view-requests .req-tabs #tab-rejects.active { background:#fff !important; color:#B91C1C !important; box-shadow:inset 0 -3px 0 #DC2626, 0 1px 3px rgba(15,23,42,.25) !important; }
+html body #view-requests .req-tabs #tab-rejects.active .req-tab-title { color:#B91C1C !important; }
+html body #view-requests .req-tabs #tab-rejects.active svg { stroke:#B91C1C !important; }
+html body #view-requests .req-tabs #tab-rejects.active .req-tab-badge { background:#FEE2E2 !important; color:#B91C1C !important; }
+html body #view-requests .req-tabs #tab-rejects .req-tab-badge.is-alert { background:#DC2626 !important; color:#fff !important; box-shadow:0 0 0 2px #fff; }
 </style>
 </head>
 <body>
