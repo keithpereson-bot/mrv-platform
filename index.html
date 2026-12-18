@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <script>
-window.FACILI_BUILD = '2026-12-17 13:20'; try { console.info('FACILI build ' + window.FACILI_BUILD); } catch (e) {}
+window.FACILI_BUILD = '2026-12-18 09:40'; try { console.info('FACILI build ' + window.FACILI_BUILD); } catch (e) {}
 </script>
 <script>
 /* ── FACILI multiselect: turns a <select> into a checkbox dropdown (the select stays the source of truth) ── */
@@ -5394,7 +5394,7 @@ html body #budgetProjectCards tr.bgt-detail table tbody td, html body #budgetPro
         </div>
         <div class="card-body" style="padding:0">
           <div class="table-scroll">
-            <table id="tblQueue"><thead><tr><th style="width:32px;padding:8px 6px 8px 14px"><input type="checkbox" id="chkAllQueue" onchange="toggleAllChecks('queue',this.checked)" title="Select all"></th><th>Project</th><th>Cost Summary</th><th>Details</th><th>Amount</th><th>Requester</th><th>Payee #</th><th>Approved</th><th>Action</th></tr></thead>
+            <table id="tblQueue"><thead><tr><th style="width:32px;padding:8px 6px 8px 14px"><input type="checkbox" id="chkAllQueue" onchange="toggleAllChecks('queue',this.checked)" title="Select all"></th><th>Project</th><th>Cost Summary</th><th>Details</th><th>Amount</th><th>Requester</th><th>Payee #</th><th>Requested</th><th>Approved</th><th>Action</th></tr></thead>
             <tbody id="bodyQueue"></tbody></table>
           </div>
         </div>
@@ -13786,25 +13786,25 @@ function _rebuildRequestsTableNow() {
           : '<span class="badge badge-gray">Awaiting approval</span>';
         return '<tr'+(isExcessReq_(r)?' class="rq-excess-row"':'')+' data-project="'+String(r.project||'').replace(/"/g,'&quot;')+'" data-status="'+String(r.status||'')+'" data-ref="'+String(r.ref||'')+'">'
           + cols(r, '<td style="font-size:12px;white-space:nowrap">'+whenHtml_(r.date)+'</td>')
-          + '<td style="display:flex;gap:4px;align-items:center">'+approveBtn+delBtn(r.ref)+'</td>'
+          + '<td><div style="display:flex;gap:4px;align-items:center">'+approveBtn+delBtn(r.ref)+'</div></td>'
           +'</tr>';
       }).join('');
 
   // ── Tab 2: Payment Queue (Approved) ──
   var bq_el = document.getElementById('bodyQueue');
   if (bq_el) bq_el.innerHTML = queue.length===0
-    ? '<tr><td colspan="9" style="padding:24px;text-align:center;color:var(--muted)">Payment queue is empty</td></tr>'
+    ? '<tr><td colspan="10" style="padding:24px;text-align:center;color:var(--muted)">Payment queue is empty</td></tr>'
     : queue.map(function(r) {
         var payBtn = canApprove
           ? '<button class="btn btn-amber btn-sm" data-mref="'+r.ref+'" data-mreq="'+r.requester+'" onclick="openSignAndApprove(this,this.dataset.mref,this.dataset.mreq)">Mark Paid</button>'
           : '<span class="badge badge-gold">Awaiting payment</span>';
         return '<tr'+(isExcessReq_(r)?' class="rq-excess-row"':'')+' data-project="'+String(r.project||'').replace(/"/g,'&quot;')+'" data-status="'+String(r.status||'')+'" data-ref="'+String(r.ref||'')+'">'
-          + cols(r, '<td style="font-size:12px;white-space:nowrap">'
-              + '<div style="font-weight:600;color:var(--success)">'+_rqEsc(r.approvedBy||'—')+'</div>'
-              + whenHtml_(r.approvedAt, true)
-              + '<div style="font-size:10.5px;color:var(--muted);margin-top:2px">Requested '+_rqEsc(fmtDate(r.date))+'</div>'
-              + (govExcessDecisionTag_(r)?'<div>'+govExcessDecisionTag_(r)+'</div>':'')+'</td>', true)
-          + '<td style="display:flex;gap:4px;align-items:center">'+payBtn+delBtn(r.ref)+'</td>'
+          + cols(r, '<td style="font-size:12px;white-space:nowrap;color:var(--muted)">'+fmtDate(r.date || r.createdAt || r.submittedAt || '')+'</td>'
+              + '<td style="font-size:12px;white-space:nowrap">'
+              + '<div style="font-weight:500;color:var(--success)">'+_rqEsc(r.approvedBy||'—')+'</div>'
+              + '<div style="font-size:10.5px;color:var(--muted)">'+fmtDate(r.approvedAt || r.approvedDate || '')+'</div>'
+              + (govExcessDecisionTag_(r)?'<div style="margin-top:3px">'+govExcessDecisionTag_(r)+'</div>':'')+'</td>', true)
+          + '<td><div style="display:flex;gap:4px;align-items:center">'+payBtn+delBtn(r.ref)+'</div></td>'
           +'</tr>';
       }).join('');
 
