@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <script>
-window.FACILI_BUILD = '2026-12-18 09:40'; try { console.info('FACILI build ' + window.FACILI_BUILD); } catch (e) {}
+window.FACILI_BUILD = '2026-12-18 12:20'; try { console.info('FACILI build ' + window.FACILI_BUILD); } catch (e) {}
 </script>
 <script>
 /* ── FACILI multiselect: turns a <select> into a checkbox dropdown (the select stays the source of truth) ── */
@@ -5045,6 +5045,11 @@ html body #budgetProjectCards tr.bgt-detail table tbody td { color:#0F172A !impo
 html body #budgetProjectCards tr.bgt-master > td, html body #budgetProjectCards tr.bgt-master > td *:not(button):not(.btn):not(.btn *):not(button *):not(svg):not(svg *):not(img):not(canvas),
 html body #budgetProjectCards tr.bgt-detail table tbody td, html body #budgetProjectCards tr.bgt-detail table tbody td *:not(button):not(.btn):not(.btn *):not(button *):not(svg):not(svg *):not(img):not(canvas) { font-weight:700 !important; }
 </style>
+<style>
+/* Projects: the search/filter bar stays in view while scrolling long cost-line tables */
+html body #budget-smart-bar { position:sticky !important; top:0; z-index:20; background:#fff !important; box-shadow:0 1px 0 #E2E8F0; }
+.bgt-lines-note { font-size:11.5px; color:#1E4DB7; background:#EEF3FF; border:1px solid #C7D7FE; border-radius:6px; padding:5px 9px; margin:0 0 8px; font-weight:600; }
+</style>
 </head>
 <body>
 
@@ -8282,6 +8287,15 @@ function renderBudgetView() {
     + '</tr>';
   });
 
+  // Keep typing focus in a project's "Filter cost lines" box through a sync
+  var focusKey = null, focusPos = null;
+  try {
+    var ae = document.activeElement;
+    if (ae && /^bgt-line-filter-/.test(ae.id || '')) {
+      var fm = document.querySelector('tr.bgt-master[data-gid="' + ae.id.replace('bgt-line-filter-', '') + '"]');
+      focusKey = fm ? fm.dataset.key : null; focusPos = ae.selectionStart;
+    }
+  } catch (e) {}
   tbody.innerHTML = html;
 
   // Wire column sort headers (once)
@@ -8304,7 +8318,11 @@ function renderBudgetView() {
     document.querySelectorAll('#budgetProjectCards tr.bgt-master.is-open').forEach(function(master) {
       var gid = master.dataset.gid;
       if (!gid) return;
+      try { setupBudgetLineFilter(gid, document.getElementById(gid + '-body')); } catch(e) {}
       try { renderProjectRowCharts(gid, master); } catch(e) {}
+      if (focusKey != null && master.dataset.key === focusKey) {
+        try { var fi = document.getElementById('bgt-line-filter-' + gid); fi.focus(); if (focusPos != null) fi.setSelectionRange(focusPos, focusPos); } catch (e) {}
+      }
     });
   });
 }
@@ -8398,7 +8416,7 @@ function enableBudgetSmartTable(types, countries) {
   bar.innerHTML =
     '<div class="table-filter-wrap">'
       + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'
-      + '<input id="budgetSearchInput" class="table-filter-input" type="search" placeholder="Search projects, type, country…" oninput="applyBudgetPageFilter()" autocomplete="off">'
+      + '<input id="budgetSearchInput" class="table-filter-input" type="search" placeholder="Search projects or cost lines…" oninput="applyBudgetPageFilter()" autocomplete="off">'
     + '</div>'
     + '<select class="tbl-select" id="budgetTypeFilter" onchange="applyBudgetPageFilter()">'+typeOpts+'</select>'
     + '<select class="tbl-select" id="budgetCountryFilter" onchange="applyBudgetPageFilter()">'+ctryOpts+'</select>'
@@ -8451,10 +8469,19 @@ function applyBudgetPageFilter() {
 
   try { budgetProjChip_(); } catch (e) {}
   var masters = Array.from(tbody.querySelectorAll('tr.bgt-master'));
+  // A project matches the search by its own row or by any of its cost lines; non-matching lines are hidden inside it
+  var bgtTermHit = function(m) {
+    if (!term) return true;
+    if ((m.textContent || '').toLowerCase().indexOf(term) !== -1) return true;
+    var d = m.nextElementSibling;
+    if (!d || !d.classList.contains('bgt-detail')) return false;
+    return Array.prototype.some.call(d.querySelectorAll('.bgt-lines-table tbody tr'), function(tr) { return (tr.textContent || '').toLowerCase().indexOf(term) !== -1; });
+  };
+  masters.forEach(function(m) { var d = m.nextElementSibling; if (d && d.classList.contains('bgt-detail')) bgtApplyLines_(m, d); });
   // Type and country lists only offer values found in the projects the other filters leave
   (function() {
     var base = function(m, skip) {
-      if (term && (m.textContent || '').toLowerCase().indexOf(term) === -1) return false;
+      if (!bgtTermHit(m)) return false;
       if (window._budgetProjSet && !window._budgetProjSet[m.dataset.project || '']) return false;
       if (skip !== 'type' && typeF.length && typeF.indexOf((m.dataset.type || '').toLowerCase()) === -1) return false;
       if (skip !== 'country' && ctryF.length && ctryF.indexOf((m.dataset.country || '').toLowerCase()) === -1) return false;
@@ -8474,7 +8501,7 @@ function applyBudgetPageFilter() {
     if (d && !d.classList.contains('bgt-detail')) d = null;
     var text = (m.textContent || '').toLowerCase();
     var ok = true;
-    if (term && text.indexOf(term) === -1) ok = false;
+    if (!bgtTermHit(m)) ok = false;
     if (typeF.length && typeF.indexOf((m.dataset.type || '').toLowerCase()) === -1) ok = false;
     if (ctryF.length && ctryF.indexOf((m.dataset.country || '').toLowerCase()) === -1) ok = false;
     if (window._budgetProjSet && !window._budgetProjSet[m.dataset.project || '']) ok = false;
@@ -8714,6 +8741,29 @@ document.addEventListener('keydown', function(e) {
   if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.classList && e.target.classList.contains('bgt-cat-link')) { e.preventDefault(); e.target.click(); }
 });
 
+/** Cost lines shown inside a project: must match the project's own "Filter cost lines" box and, when the
+ *  main search only matched this project through its lines, that search too. Typed text survives syncs. */
+window._bgtLineQ = window._bgtLineQ || {};
+function bgtApplyLines_(m, d) {
+  if (!m || !d) return;
+  var term = ((document.getElementById('budgetSearchInput') || {}).value || '').toLowerCase().trim();
+  var own = !term || (m.textContent || '').toLowerCase().indexOf(term) !== -1;
+  var lq = String(window._bgtLineQ[m.dataset.key || ''] || '').toLowerCase().trim();
+  var rows = d.querySelectorAll('.bgt-lines-table tbody tr'), shown = 0;
+  Array.prototype.forEach.call(rows, function(tr) {
+    var t = (tr.textContent || '').toLowerCase();
+    var hit = (own || t.indexOf(term) !== -1) && (!lq || t.indexOf(lq) !== -1);
+    tr.style.display = hit ? '' : 'none';
+    if (hit) shown++;
+  });
+  var cnt = d.querySelector('[id$="-count"][id^="bgt-line-filter-"]');
+  if (cnt) cnt.textContent = (lq || !own) ? (shown + ' of ' + rows.length + ' lines') : (rows.length + ' lines');
+  var note = d.querySelector('.bgt-lines-note');
+  if (!own) {
+    if (!note) { note = document.createElement('div'); note.className = 'bgt-lines-note'; var tc = d.querySelector('.bgt-detail-table-col'); if (tc) tc.insertBefore(note, tc.firstChild); }
+    note.textContent = 'Showing cost lines matching “' + term + '” — the total row is for all lines';
+  } else if (note) note.remove();
+}
 function setupBudgetLineFilter(gid, body) {
   if (!body) return;
   var filterId = 'bgt-line-filter-' + gid;
@@ -8741,17 +8791,13 @@ function setupBudgetLineFilter(gid, body) {
   }
 
   var input = document.getElementById(filterId);
-  var countEl = document.getElementById(filterId + '-count');
+  var master = document.querySelector('tr.bgt-master[data-gid="' + gid + '"]');
+  var key = master ? (master.dataset.key || '') : '';
+  input.value = window._bgtLineQ[key] || '';
   var apply = function() {
-    var term = (input.value || '').toLowerCase().trim();
-    var rows = Array.from(tbody.querySelectorAll('tr'));
-    var shown = 0;
-    rows.forEach(function(tr) {
-      var ok = !term || (tr.textContent || '').toLowerCase().indexOf(term) !== -1;
-      tr.style.display = ok ? '' : 'none';
-      if (ok) shown++;
-    });
-    if (countEl) countEl.textContent = term ? (shown + ' of ' + rows.length + ' lines') : (rows.length + ' lines');
+    window._bgtLineQ[key] = input.value || '';
+    var d = master && master.nextElementSibling;
+    if (master && d && d.classList.contains('bgt-detail')) bgtApplyLines_(master, d);
   };
   input.addEventListener('input', apply);
   apply();
